@@ -105,7 +105,7 @@
         "commerce_description": "WhisperGraph does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "Version 2.2.0 adds two playbooks: a vendor dependency map that ranks the DNS, mail, hosting and cloud providers a list of vendors share, and a repository host audit that checks the hostnames and addresses in a code repository and flags DNS records pointing at nothing. Brand protection now orders look-alike domains by how they render in browser fonts."
+        "release_notes": "Version 2.2.0. Two new playbooks: a vendor dependency map that ranks the DNS, mail, hosting and cloud providers a list of vendors share, and a repository host audit that checks the hostnames and addresses in a code repository and flags DNS records pointing at nothing. Brand protection orders look-alike domains by how they render in browser fonts and builds takedown packages with the connector's takedown tool. The playbooks now call the connector's own tools for DNS and registration history, SPF senders, threat context, URL verdicts and TLS fingerprints, cover its newer investigation tools, and never read an unassessed result as clean."
       }
     }
   }
