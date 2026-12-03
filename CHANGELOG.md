@@ -8,6 +8,22 @@ A changelog matters more here than in most repositories: once the plugin is list
 installed users without them asking, and this is the only place they can see what changed in the
 instructions their assistant is following.
 
+## [2.2.0] — unreleased
+
+Content last verified against the live connector on 2026-12-03.
+
+### Added
+
+- `whisper-vendor-dependencies`: a vendor list grouped by the DNS, mail, hosting and cloud providers its
+  vendors share, with the concentrations ranked, vendors the graph has never seen kept apart, and
+  facility and cable findings labelled as network presence rather than hosting.
+- `whisper-repo-host-audit`: the hostnames and addresses a repository depends on, who runs each, which
+  are flagged, and which DNS records it defines point at a name with no address. It changes no file
+  unless asked.
+- Brand protection orders each bucket of look-alikes by how they render in the fonts Chrome, Safari and
+  Edge paint into the address bar, from an excerpt of the Whisper visual-confusables dataset (CC BY 4.0)
+  shipped with the skill. Rendering orders a bucket and never makes a look-alike a finding.
+
 ## [2.1.0] — unreleased
 
 The connector's query tool now runs pattern matching only, and every client is given the same tool list.

@@ -33,7 +33,9 @@ morning looks like.
 | [`whisper-investigate`](skills/whisper-investigate/) | Triage one indicator: pick the matching investigation tool, read the coverage, stop when the question is answered | "is this domain malicious", "who owns this IP", "what does this domain depend on", "can this subdomain be taken over" |
 | [`whisper-bulk-triage`](skills/whisper-bulk-triage/) | A list from a SIEM, EDR or spreadsheet, ranked, with never-seen and check-failed kept out of the ranked table | "here are 200 IPs from Splunk", "which of these matter", "triage this blocklist" |
 | [`whisper-cypher`](skills/whisper-cypher/) | Custom queries for the questions no investigation tool covers, written to pass the server's validator first time | "write a query for…", "my query was rejected", "what edge direction do I use", "why did this return nothing" |
-| [`whisper-brand-protection`](skills/whisper-brand-protection/) | Look-alike domains, separated into weaponised, suspicious and merely registered, then a takedown package | "find typosquats of our brand", "who is impersonating us", "build a takedown case" |
+| [`whisper-brand-protection`](skills/whisper-brand-protection/) | Look-alike domains, separated into weaponised, suspicious and merely registered, ordered by how they render in browsers, then a takedown package | "find typosquats of our brand", "who is impersonating us", "build a takedown case" |
+| [`whisper-vendor-dependencies`](skills/whisper-vendor-dependencies/) | A vendor list grouped by the DNS, mail, hosting and cloud providers its vendors share, with the concentrations ranked | "which providers do our vendors share", "map our third-party concentration risk", "DORA register of ICT providers" |
+| [`whisper-repo-host-audit`](skills/whisper-repo-host-audit/) | The hostnames and addresses in a repository: who runs each, which are flagged, and which DNS records point at nothing | "audit the domains in this repo", "check our CSP allowlist", "any dangling DNS records in our Terraform" |
 
 Each loads on its own when a question matches. There is nothing to invoke.
 
@@ -57,7 +59,7 @@ client.
 /plugin install whisper-graph@whisper-security
 ```
 
-That brings the four skills, a `whisper-bulk-triage` subagent for large lists, and a `/whisper-setup`
+That brings the skills, a `whisper-bulk-triage` subagent for large lists, and a `/whisper-setup`
 command that connects the server or works out why it is not answering.
 
 **ChatGPT and Codex**
@@ -94,7 +96,7 @@ your client looks. Each skill is self-contained: no skill reads a file belonging
 ## What is here
 
 ```
-skills/           four skills, the single source of truth. Agent Skills spec, six frontmatter
+skills/           the skills, the single source of truth. Agent Skills spec, six frontmatter
                   fields only, so they load unchanged in Claude Code, on claude.ai, through the
                   Skills API, and in every other SKILL.md runtime. Each declares the connector
                   it calls in agents/openai.yaml
@@ -158,4 +160,6 @@ can run locally with no API key and no account.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The visual-confusables excerpt in
+[`skills/whisper-brand-protection/references/visual-confusables.md`](skills/whisper-brand-protection/references/visual-confusables.md)
+is CC BY 4.0, from the Whisper visual-confusables dataset, and keeps its notice.

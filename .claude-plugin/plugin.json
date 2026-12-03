@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "whisper-graph",
   "displayName": "WhisperGraph",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Investigation playbooks for the WhisperGraph MCP connector: indicator triage that reads coverage before it reports a verdict, bulk triage over a SIEM export, Cypher that passes the server's validator, and brand-protection sweeps. Requires the WhisperGraph connector — add it once and sign in, or run /whisper-setup.",
   "author": {
     "name": "Whisper Security",

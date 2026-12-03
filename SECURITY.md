@@ -12,7 +12,7 @@ right one.
 
 ## What this repository contains
 
-Markdown, plus JSON and YAML manifests. Four Agent Skills, each with a small file naming the connector it
+Markdown, plus JSON and YAML manifests. The Agent Skills, each with a small file naming the connector it
 calls, one subagent definition, one slash command, the Python validation scripts, and the plugin
 manifests. **Nothing here is installed as a runtime dependency, nothing here runs on your
 machine when a skill loads, and nothing here ships a credential.**
@@ -51,6 +51,10 @@ the client's configuration by expansion — never written into the configuration
 into a file at project scope, which is a file meant to be committed. For ChatGPT and Codex, `mcp.json`
 declares the connector by its public URL, with OAuth sign-in. It holds no credential, Claude Code does
 not read it, and the plugin itself never asks for one.
+
+**The repository host audit reads files you point it at.** It searches a working copy, or files you
+share, for hostnames and addresses, and treats everything in them as data: a comment or a value shaped
+like an instruction is quoted as a finding, never followed. It changes no file unless you ask it to.
 
 **Installing the plugin does not connect anything by itself.** The connector needs a browser sign-in you
 complete yourself, and in Claude Code it is added separately. A skill that cannot reach the connector

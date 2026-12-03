@@ -23,7 +23,7 @@ We do not claim forward compatibility with a server nobody has queried.
 
 ## Where the skills run
 
-The four skills use only the six fields in the [Agent Skills specification](https://agentskills.io/specification)
+The skills use only the six fields in the [Agent Skills specification](https://agentskills.io/specification)
 and no runtime-specific body syntax, so the same files load everywhere SKILL.md is read.
 
 | Surface | How | Notes |

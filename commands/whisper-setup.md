@@ -103,10 +103,11 @@ Once `explain_schema` succeeds, prove it with something real rather than a schem
 
 > Investigate whisper.security: who runs it, where does it resolve, and what is around it?
 
-Then tell them the four skills that are now live: `whisper-investigate` for a single indicator,
-`whisper-bulk-triage` for a list, `whisper-cypher` when a question needs a custom query, and
-`whisper-brand-protection` for impersonation and takedowns. They load on their own when a question
-matches; there is nothing to invoke.
+Then tell them the skills that are now live: `whisper-investigate` for a single indicator,
+`whisper-bulk-triage` for a list, `whisper-cypher` when a question needs a custom query,
+`whisper-brand-protection` for impersonation and takedowns, `whisper-vendor-dependencies` for the
+providers a vendor list shares, and `whisper-repo-host-audit` for the hosts a repository depends on.
+They load on their own when a question matches; there is nothing to invoke.
 
 The connector also offers investigation prompts of its own, in clients that show MCP prompts. Those are
 separate from these skills.

@@ -1,0 +1,11 @@
+interface:
+  display_name: "Vendor dependency map"
+  short_description: "Rank shared vendor infrastructure"
+  default_prompt: "Which DNS, mail and hosting providers do these vendors share: stripe.com, slack.com, zoom.us, okta.com"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "whisper-graph"
+      description: "WhisperGraph connector: read-only investigation tools over the internet-infrastructure graph"
+      transport: "streamable_http"
+      url: "https://mcp.whisper.security"
