@@ -22,7 +22,7 @@ Full detail is in [CONTRIBUTING.md](CONTRIBUTING.md). The short version:
   for the skills and for the review cases in `plugin.json`, and `check_cypher.py` the procedure rule.
 - **Each skill is self-contained.** No relative link leaves its own directory; references stay one level
   deep.
-- **The untrusted-data block is byte-identical in all four skills.** Change it in one, change it in all,
+- **The untrusted-data block is byte-identical in every skill.** Change it in one, change it in all,
   in the same commit.
 - **Never make it easier to read an empty result as a clean one.** That is the defect this repository
   exists to prevent.

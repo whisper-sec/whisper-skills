@@ -53,8 +53,8 @@ review.
 **Every skill is self-contained.** A user may install one skill and not the others. No relative link may
 leave a skill's own directory, and reference files stay one level deep.
 
-**The untrusted-data block is byte-identical everywhere.** It is duplicated across all four skills on
-purpose, because each is installed independently. A change to it is a change to all four, in the same
+**The untrusted-data block is byte-identical everywhere.** It is duplicated across every skill on
+purpose, because each is installed independently. A change to it is a change to all of them, in the same
 pull request. `check_safety_block.py` enforces this and compares hashes.
 
 **Never say "clean".** The single most important behaviour in this repository is that an indicator the

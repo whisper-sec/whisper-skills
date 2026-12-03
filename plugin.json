@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "whisper-graph",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Investigation playbooks for the WhisperGraph internet-infrastructure graph: indicator triage that reads coverage before it reports a verdict, bulk triage over a SIEM export, Cypher that passes the server's validator, and brand-protection sweeps.",
   "author": {
     "name": "Whisper Security",
@@ -25,14 +25,16 @@
       "interface": {
         "displayName": "WhisperGraph",
         "shortDescription": "Investigate domains, IPs, ASNs",
-        "longDescription": "WhisperGraph connects ChatGPT and Codex to a graph of internet infrastructure: domains and hostnames, DNS records, IP addresses and prefixes, autonomous systems and BGP routes, registrars and registration records, certificates, email security records, threat-intelligence listings, and the physical layer of data centers, internet exchanges and submarine cables. The plugin adds investigation playbooks on top of the read-only WhisperGraph connector.\n\nUse it to:\n- Triage an IP address, domain, hostname, URL, ASN, CVE or file hash, and see how much of the evidence was available before trusting a verdict.\n- Map the hosting, network, name servers, mail setup and certificates behind a domain.\n- Triage a pasted list of indicators, such as a SIEM export.\n- Find look-alike domains of a brand and check how each one is set up.\n- Write Cypher queries against the graph that pass the server's validator.\n\nIt is built for security analysts, incident responders, threat-intelligence and brand-protection teams, and engineers who need to know what a domain or address connects to.\n\nLimits: every tool is read-only, and nothing is written to the graph. Results describe infrastructure as observed and can lag recent changes. An empty result is not proof that something is safe, so the playbooks report coverage and keep gaps visible. Some results include contact details published in domain registration records. A Whisper account is required, sign-in uses OAuth, and access depends on the signed-in account.",
+        "longDescription": "WhisperGraph connects ChatGPT and Codex to a graph of internet infrastructure: domains and hostnames, DNS records, IP addresses and prefixes, autonomous systems and BGP routes, registrars and registration records, certificates, email security records, threat-intelligence listings, and the physical layer of data centers, internet exchanges and submarine cables. The plugin adds investigation playbooks on top of the read-only WhisperGraph connector.\n\nUse it to:\n- Triage an IP address, domain, hostname, URL, ASN, CVE or file hash, and see how much of the evidence was available before trusting a verdict.\n- Map the hosting, network, name servers, mail setup and certificates behind a domain.\n- Triage a pasted list of indicators, such as a SIEM export.\n- Find look-alike domains of a brand, see which would fool someone in a browser, and check how each one is set up.\n- Map which DNS, mail, hosting and cloud providers a list of vendors share.\n- Audit the hostnames and addresses in a code repository for flagged hosts and dangling DNS records.\n- Write Cypher queries against the graph that pass the server's validator.\n\nIt is built for security analysts, incident responders, threat-intelligence and brand-protection teams, and engineers who need to know what a domain or address connects to.\n\nLimits: every tool is read-only, and nothing is written to the graph. Results describe infrastructure as observed and can lag recent changes. An empty result is not proof that something is safe, so the playbooks report coverage and keep gaps visible. Some results include contact details published in domain registration records. A Whisper account is required, sign-in uses OAuth, and access depends on the signed-in account.",
         "developerName": "Whisper Security",
         "category": "Security",
         "capabilities": [
           "Score indicators",
           "Map infrastructure",
           "Triage indicator lists",
-          "Query the graph with Cypher"
+          "Query the graph with Cypher",
+          "Map vendor concentration",
+          "Audit repository hosts"
         ],
         "websiteURL": "https://www.whisper.security",
         "supportURL": "https://www.whisper.security/contact-us",
@@ -103,7 +105,7 @@
         "commerce_description": "WhisperGraph does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "Version 2.1.0. The playbooks call the connector's own tools for DNS and registration history, SPF senders, threat context, TLS fingerprints, Tor relays and URL verdicts, because the query tool no longer runs procedures. They also route to the connector's newer investigation tools for attack surface, takedown packages, BGP hijack exposure, DNS delegation, threat actors and vulnerability exposure, and each skill declares its display name and a default prompt."
+        "release_notes": "Version 2.2.0 adds two playbooks: a vendor dependency map that ranks the DNS, mail, hosting and cloud providers a list of vendors share, and a repository host audit that checks the hostnames and addresses in a code repository and flags DNS records pointing at nothing. Brand protection now orders look-alike domains by how they render in browser fonts."
       }
     }
   }
