@@ -23,9 +23,16 @@ What this does NOT prove: the public API does not enforce the connector's query-
 rules, and its response envelope carries none of the connector's self-correction fields.
 A block that passes here can still be rejected by the connector.
 
+One connector rule is checked here anyway, offline, because the public API would pass what
+the connector refuses: the connector's query tool runs pattern matching only and refuses a
+procedure CALL, naming the tool that runs it. A procedure CALL in a cypher block, or in the
+prose of a skill outside a fenced block, is a FAILURE. A CALL { } subquery is not a procedure
+and is allowed. The HTTP API still runs procedures, so a curl example in a ```bash block may
+carry one. --offline runs this rule alone, with no network.
+
 Blocks fenced ```cypher-illustrative are deliberately wrong and are skipped.
 
-Usage:  python3 scripts/check_cypher.py [path ...]
+Usage:  python3 scripts/check_cypher.py [--offline] [path ...]
 """
 import json
 import os
@@ -58,6 +65,8 @@ EXTRA_EDGES = {"PARENT_OF"}
 ENTITLEMENT_KINDS = {"contact-data-not-entitled", "contact-data-withheld"}
 
 BLOCK_RE = re.compile(r"```cypher(-illustrative)?\n(.*?)```", re.S)
+# A procedure call: CALL followed by a name and an argument list. CALL { ... } is a subquery.
+PROCEDURE_RE = re.compile(r"\bCALL\s+(?!\{)([A-Za-z_][\w.]*)\s*\(", re.I)
 LABEL_RE = re.compile(r"(?<![\w$])\(\s*\w*\s*:([A-Z][A-Z0-9_|]*)")
 EDGE_RE = re.compile(r"\[\s*\w*\s*:([A-Z][A-Z0-9_|]*)")
 PARAM_RE = re.compile(r"\$([A-Za-z_]\w*)")
@@ -155,6 +164,36 @@ def check_block(path, index, cypher, labels, edges):
     return fails, notes
 
 
+def procedure_calls(path, text):
+    """Procedure CALLs the connector's query tool would refuse: in cypher blocks, and in prose.
+
+    Fenced blocks of any other language are passed over: a curl example against the HTTP API
+    may run a procedure, and an illustrative block is deliberately wrong.
+    """
+    fails = []
+    for index, (illustrative, body) in enumerate(BLOCK_RE.findall(text), 1):
+        if illustrative:
+            continue
+        for name in PROCEDURE_RE.findall(body):
+            fails.append(
+                "%s block#%d: calls the procedure %s, and the connector's query tool refuses a "
+                "procedure CALL; name the tool that runs it instead" % (path, index, name)
+            )
+    in_fence = False
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        for name in PROCEDURE_RE.findall(line):
+            fails.append(
+                "%s:%d: teaches a CALL of the procedure %s, which the connector's query tool "
+                "refuses; name the tool that runs it instead" % (path, lineno, name)
+            )
+    return fails
+
+
 def markdown_files(paths):
     files = []
     for root in paths:
@@ -167,7 +206,20 @@ def markdown_files(paths):
     return sorted(set(files))
 
 
-def main(paths):
+def main(argv):
+    offline = "--offline" in argv
+    paths = [a for a in argv if not a.startswith("--")] or ["skills"]
+    files = markdown_files(paths)
+    texts = {path: open(path, encoding="utf-8", errors="replace").read() for path in files}
+    procedure_fails = [f for path in files for f in procedure_calls(path, texts[path])]
+    if offline:
+        print("--offline: checked %d file(s) for procedure CALLs; nothing planned against the "
+              "live graph" % len(files))
+        for f in procedure_fails:
+            print("FAIL", f)
+        print("%d failure(s)" % len(procedure_fails))
+        return 1 if procedure_fails else 0
+
     try:
         labels, edges = live_schema()
     except (Unreachable, urllib.error.URLError, RuntimeError, ValueError, KeyError, IndexError) as exc:
@@ -176,13 +228,15 @@ def main(paths):
         return UNREACHABLE
 
     print("live schema read: labels and relationship types (extra: %s)" % sorted(EXTRA_EDGES))
-    fails, notes, checked, skipped = [], [], 0, 0
-    for path in markdown_files(paths):
-        text = open(path, encoding="utf-8", errors="replace").read()
+    fails, notes, checked, skipped = list(procedure_fails), [], 0, 0
+    for path in files:
+        text = texts[path]
         for index, (illustrative, body) in enumerate(BLOCK_RE.findall(text), 1):
             if illustrative:
                 skipped += 1
                 continue
+            if PROCEDURE_RE.search(body):
+                continue  # already failed above; the public API would plan what the connector refuses
             checked += 1
             try:
                 block_fails, block_notes = check_block(path, index, body, labels, edges)
@@ -205,4 +259,4 @@ def main(paths):
 if __name__ == "__main__":
     # Exit codes are load-bearing: 0 clean, 1 a real defect, 2 the endpoint was
     # unreachable. CI must not open a drift issue on a 2.
-    sys.exit(main(sys.argv[1:] or ["skills"]))
+    sys.exit(main(sys.argv[1:]))

@@ -1,3 +1,7 @@
+interface:
+  display_name: "Brand protection"
+  short_description: "Find look-alike domains"
+  default_prompt: "Find registered look-alike domains of whisper.security and say which look dangerous."
 dependencies:
   tools:
     - type: "mcp"

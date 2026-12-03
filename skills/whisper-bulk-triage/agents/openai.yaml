@@ -1,3 +1,7 @@
+interface:
+  display_name: "Bulk triage"
+  short_description: "Rank a list of indicators"
+  default_prompt: "Triage this list and tell me which ones matter: whisper.security, 8.8.8.8, 1.1.1.1"
 dependencies:
   tools:
     - type: "mcp"

@@ -1,3 +1,7 @@
+interface:
+  display_name: "Cypher queries"
+  short_description: "Write graph queries that run"
+  default_prompt: "Write a Cypher query that lists the name servers of whisper.security, and run it."
 dependencies:
   tools:
     - type: "mcp"

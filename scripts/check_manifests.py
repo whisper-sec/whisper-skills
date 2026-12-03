@@ -64,6 +64,13 @@ COUNTRY = re.compile(r"^[A-Z]{2}$")
 SKILLS_DIR = "skills"
 SKILL_DEPENDENCY = os.path.join("agents", "openai.yaml")
 YAML_KEY = re.compile(r"^(\s*)(-\s+)?([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(.*))?$")
+# "Skill agent metadata" in https://developers.openai.com/plugins/deploy/submission-errors (read
+# 2026-12-03): an included agents/openai.yaml must carry an interface mapping with a non-empty
+# display_name and short_description, or the upload is refused (skill_agent_interface_missing).
+SKILL_AGENT_KEYS = {"interface", "policy", "dependencies"}
+SKILL_INTERFACE_REQUIRED = ("display_name", "short_description")
+SKILL_INTERFACE_KEYS = set(SKILL_INTERFACE_REQUIRED) | {
+    "icon_small", "icon_large", "brand_color", "default_prompt"}
 
 # Reserved by Anthropic; a marketplace using one of these will not load.
 RESERVED_MARKETPLACE_NAMES = {
@@ -403,6 +410,72 @@ def read_dependency(path):
     return tools
 
 
+def read_interface(path):
+    """The top-level keys of a skill's agents/openai.yaml, and its interface block as a dict.
+
+    The interface block holds flat key: value pairs one level in. Returns (top-level keys,
+    interface or None when the file has no interface key).
+    """
+    tops, interface, top = [], None, None
+    for number, raw in enumerate(open(path, encoding="utf-8"), 1):
+        line = raw.rstrip()
+        text = line.lstrip()
+        if not text or text.startswith("#") or text in ("---", "..."):
+            continue
+        if len(line) == len(text):
+            match = YAML_KEY.match(line)
+            if not match or match.group(2):
+                raise ValueError("line %d is not a top-level key" % number)
+            top = match.group(3)
+            tops.append(top)
+            if top == "interface":
+                if yaml_scalar(match.group(4), number) is not None:
+                    raise ValueError("line %d: interface must be a mapping" % number)
+                interface = {}
+            continue
+        if top != "interface" or interface is None:
+            continue
+        match = YAML_KEY.match(line)
+        if not match or match.group(2):
+            raise ValueError("line %d: interface holds flat key: value pairs" % number)
+        interface[match.group(3)] = yaml_scalar(match.group(4), number)
+    return tops, interface
+
+
+def check_skill_interface(path, fails):
+    """OpenAI refuses an included agents/openai.yaml without a complete interface block."""
+    try:
+        tops, interface = read_interface(path)
+    except ValueError as exc:
+        fails.append("%s: %s" % (path, exc))
+        return
+    for key in tops:
+        if key not in SKILL_AGENT_KEYS:
+            fails.append("%s: '%s' is not a key OpenAI reads here (%s)"
+                         % (path, key, ", ".join(sorted(SKILL_AGENT_KEYS))))
+    if interface is None:
+        fails.append("%s: interface is required when this file is included, with %s"
+                     % (path, " and ".join(SKILL_INTERFACE_REQUIRED)))
+        return
+    for key in SKILL_INTERFACE_REQUIRED:
+        if not (interface.get(key) or "").strip():
+            fails.append("%s: interface.%s is required and must not be empty" % (path, key))
+    for key, value in sorted(interface.items()):
+        if key in SKILL_INTERFACE_REQUIRED:
+            continue  # reported above when empty
+        if key not in SKILL_INTERFACE_KEYS:
+            fails.append("%s: interface.%s is not a field OpenAI reads" % (path, key))
+        elif not (value or "").strip():
+            fails.append("%s: interface.%s must not be empty when provided" % (path, key))
+        elif key == "brand_color" and not HEX_COLOR.match(value):
+            fails.append("%s: interface.brand_color must be a #RRGGBB color" % path)
+        elif key in ("icon_small", "icon_large"):
+            target = os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(path)), value))
+            if os.path.isabs(value) or not os.path.isfile(target):
+                fails.append("%s: interface.%s must be a relative path to a file in the skill"
+                             % (path, key))
+
+
 def check_skill_dependencies(server, fails):
     """Every skill names the connector it needs, and names it exactly as mcp.json declares it."""
     names = sorted(d for d in os.listdir(SKILLS_DIR)
@@ -412,6 +485,7 @@ def check_skill_dependencies(server, fails):
         if not os.path.isfile(path):
             fails.append("%s: missing; declare the connector this skill calls" % path)
             continue
+        check_skill_interface(path, fails)
         try:
             tools = read_dependency(path)
         except ValueError as exc:

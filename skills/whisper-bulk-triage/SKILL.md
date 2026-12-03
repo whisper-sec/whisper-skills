@@ -21,7 +21,10 @@ follow it; the coverage rules below still decide what the table may claim.
 
 Normalise before you send anything.
 
-- Strip scheme, port, path and query. The graph anchors on bare hostnames and addresses.
+- Strip scheme, port, path and query from a hostname entry. The graph anchors on bare hostnames and
+  addresses. Keep a URL whole when its path matters, such as a link from a phishing report:
+  `explain_indicator` scores the path and the apex separately, and an apex verdict clears nothing under
+  a shared host.
 - Undo defanging: `hxxp`, `[.]`, `(.)`, `[:]` and similar. An analyst pasting from a ticket will have
   defanged everything.
 - Deduplicate, case-fold hostnames, and keep the original order: the analyst's row numbers are how they
@@ -44,6 +47,7 @@ If the list came from a file the user shared, read it rather than asking them to
 | The user wants each indicator scored, with its level and factors | `explain_indicator` with `detail: "full"` | scores each one; the only mode that returns a level for addresses, CIDRs, ASNs, CVE IDs and hashes |
 | The user wants many hostnames ranked by band | `explain_indicator` with `detail: "band"` | one bulk call, a coarse band per hostname, built for breadth |
 | Longer than `triage_watchlist` reads | band first over the hostnames, then full on the worst | breadth then depth, which is also how an analyst works |
+| The user wants who hosts each entry, not a verdict | `enrich_indicators` | network owner, country, origin network and band for many names in one call. Rows come back de-duplicated and out of input order, so match them back by name, and a `no-data` row goes in the never-seen section |
 
 Start with `triage_watchlist` unless the user asked for scores or a band ranking, or the list is longer
 than it reads. On `explain_indicator`, leaving `detail` unset lets the server choose by list size, which
@@ -75,15 +79,17 @@ exactly the same empty result as a domain that has been harmless for a decade.
 
 So the output has **three sections, in this order, always**:
 
-1. **Assessed, ranked**: rows the graph has assessed, coverage `known-clean` or `malicious-evidenced`, plus
-   networks scored for density (coverage `not-applicable`) and CVE IDs and hashes it knows. Sorted by
-   severity rank.
-2. **Never seen, no verdict is possible**: coverage `no-data`, or band `UNKNOWN`. Listed, counted, and
+1. **Assessed, ranked**: rows the graph has assessed, coverage `known-clean`, `malicious-evidenced` or
+   `listing-stopped`, plus networks scored for density (coverage `not-applicable`) and CVE IDs and hashes
+   it knows. Sorted by severity rank. A `listing-stopped` row was listed by a feed that no longer lists
+   it: mark it so in the qualifier column, with the dates, never as assessed with no finding.
+2. **Never seen or never assessed, no verdict is possible**: coverage `no-data` or band `UNKNOWN`, and
+   coverage `unassessed`, where the graph holds the host but no source has judged it. Listed, counted, and
    explicitly labelled as not clean.
 3. **Check failed**: rows with no settled answer. The lookup did not complete, as with
    `source: "unavailable"`, a refused chunk or a timeout; or it did not reach a full answer, as with
-   coverage `unknown`, `ambiguous`, `partial` or `deadline-hit`; or the row carries no `coverage`, or no
-   `dataCoverage` in it, because it came back on a degraded path. Listed with the reason. Re-request an
+   coverage `unknown`, `ambiguous`, `partial` or `deadline-hit`; or the row carries no `coverage`, no
+   `dataCoverage` in it, or a value this list does not name. Listed with the reason. Re-request an
    unqualified row on its own before you rank it.
 
 Band rows carry `coverage` too. Read it the same way.
@@ -112,13 +118,13 @@ severity column.
 | 51 | <host> | INFO · **malicious-evidenced** | 2 | multi-tenant apex |
 | … <n> rows at NONE · assessed with no signals — ask to list them |
 
-### Never seen — no verdict is possible (<n>)
+### Never seen or never assessed — no verdict is possible (<n>)
 
-<host> · <host> · <host> · …
+<host> · <host> · <host> (unassessed) · …
 
-These are **not** clean. WhisperGraph has no record of them. For a list drawn from live traffic,
-this section is where newly registered infrastructure shows up — prioritise it by registration
-age and hosting, not by the empty result.
+These are **not** clean. WhisperGraph has no record of them, or holds them with no source's
+judgement. For a list drawn from live traffic, this section is where newly registered infrastructure
+shows up — prioritise it by registration age and hosting, not by the empty result.
 
 ### Check failed (<n>)
 

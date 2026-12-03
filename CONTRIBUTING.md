@@ -16,6 +16,7 @@ python3 scripts/check_safety_block.py skills agents           # offline
 python3 scripts/check_manifests.py                            # offline
 python3 scripts/check_no_counts.py skills agents commands     # offline
 python3 scripts/check_links.py --offline .                    # offline
+python3 scripts/check_cypher.py --offline skills              # offline
 
 python3 scripts/check_surface.py                              # public endpoints, no key
 python3 scripts/check_cypher.py skills                        # public endpoints, no key
@@ -63,10 +64,13 @@ a clean result, it will be rejected regardless of how much else it improves.
 **Tool names are named, counts are not.** A wrong tool name fails loudly and CI catches it. A wrong count
 fails silently and CI cannot.
 
-**Skills name only the tools every client lists, and never a workflow slug.** The connector gives some
-clients a fixed tool list, and a skill that relies on a tool missing from one of them breaks there
-silently. Reach a workflow through its named tool. `check_surface.py` fails a skill, or a review case in
-`plugin.json`, that names anything else.
+**Skills name only tools the connector lists, never a workflow slug, and never call a procedure.** Every
+client is given the same tool list. Reach a workflow through its named tool, and a procedure through the
+tool that runs it: the connector's `query` tool runs pattern matching only and refuses a procedure
+`CALL`. `check_surface.py` fails a skill, or a review case in `plugin.json`, that names a tool the server
+does not give every client, and `check_cypher.py` fails a procedure call in a skill, whether in a
+```` ```cypher ```` block or in prose. A curl example against the HTTP API may still call one, inside a
+```` ```bash ```` block.
 
 ## Adding or changing a skill
 
@@ -80,8 +84,9 @@ silently. Reach a workflow through its named tool. `check_surface.py` fails a sk
   ```` ```cypher-illustrative ````.
 - A new skill costs every user a small always-on context budget whether it fires or not. Adding one
   should replace guesswork, not restate what a named investigation tool already does.
-- Each skill declares the connector it calls in `agents/openai.yaml`. A new skill gets the same file;
-  `check_manifests.py` fails a skill without one.
+- Each skill declares its display name, a short description and the connector it calls in
+  `agents/openai.yaml`. OpenAI refuses an upload whose file lacks the `interface` block. A new skill gets
+  the same file; `check_manifests.py` fails a skill without one, or with an incomplete one.
 
 ## Versioning
 

@@ -8,10 +8,11 @@ write around it. Where the report and these rules disagree about coverage, these
 ## Contents
 
 - [The verdict is a pair](#the-verdict-is-a-pair)
-- [Three kinds of absence](#three-kinds-of-absence)
+- [Kinds of absence](#kinds-of-absence)
 - [Fields to read on every verdict](#fields-to-read-on-every-verdict)
 - [Never sort by score](#never-sort-by-score)
 - [Investigation reports](#investigation-reports)
+- [Lookup tools](#lookup-tools)
 - [Attribution is not a verdict](#attribution-is-not-a-verdict)
 - [Output shapes](#output-shapes)
 
@@ -34,12 +35,14 @@ Worked cases:
 | severity `LOW`, coverage `known-clean` | `LOW · assessed` | "known-clean" alone reads as safe; it is banded LOW |
 | severity `INFO`, coverage `malicious-evidenced` | `INFO · malicious-evidenced` | "INFO" alone hides evidenced malicious content |
 | band `UNKNOWN`, level `UNSCORED`, coverage `no-data` | `UNKNOWN · never seen` | "UNKNOWN" alone reads as suspicious; it is unobserved |
+| band `NONE`, coverage `unassessed` | `NONE · unassessed` | "NONE" alone reads as checked and clean; nothing vouched for it |
+| band `NONE`, coverage `listing-stopped` | `NONE · listing stopped` | "NONE" alone hides that a feed listed it before |
 | severity `LOW`, coverage `not-applicable` (an ASN) | `LOW · network density` | a network's level rates density, not a listing |
 
 Render `known-clean` as **assessed**, never as **clean**. It means "we hold coverage for this host", not
 "this host is safe".
 
-## Three kinds of absence
+## Kinds of absence
 
 They are different findings and must never be merged into one.
 
@@ -47,6 +50,7 @@ They are different findings and must never be merged into one.
 |---|---|---|
 | Checked, nothing found | coverage `known-clean`, no signals | `NONE · assessed` |
 | Never observed | coverage `no-data`, or band `UNKNOWN` | `UNKNOWN · never seen` |
+| Observed, never assessed | coverage `unassessed`: the graph holds it, and no source has judged it | `NONE · unassessed` |
 | Could not check, or no settled answer | `source: "unavailable"`, coverage `unknown`, `ambiguous`, `partial` or `deadline-hit`, a row with no `coverage` or no `dataCoverage` in it, a `DB_UNAVAILABLE` or `DB_TIMEOUT` error, a step listed in `incompleteSteps[]`, or `deadline_hit` on a neighbourhood walk | `— · check failed (<reason>)` |
 
 A failed check is never a negative finding. An empty neighbourhood alongside `deadline_hit: true` is a
@@ -55,10 +59,12 @@ summarised as having found nothing.
 
 ## Fields to read on every verdict
 
-- **`coverage.dataCoverage`**: `known-clean` · `malicious-evidenced` · `no-data` · `unknown` ·
-  `ambiguous` · `partial` · `deadline-hit` · `not-applicable` (an ASN or CIDR) · `known-cve` ·
-  `known-hash`. The single most important field in the response. Only `known-clean` and
-  `malicious-evidenced` are assessments of a host; the rest qualify or withhold one.
+- **`coverage.dataCoverage`**: `known-clean` · `malicious-evidenced` · `listing-stopped` ·
+  `unassessed` · `no-data` · `unknown` · `ambiguous` · `partial` · `deadline-hit` · `not-applicable` (an
+  ASN or CIDR) · `known-cve` · `known-hash`. The single most important field in the response. Only
+  `known-clean`, `malicious-evidenced` and `listing-stopped` are assessments of a host, and only
+  `known-clean` supports "nothing found"; the rest qualify or withhold one. A value missing from this
+  list is unqualified, never clean.
 - **`coverage.sharedHost`**: when true, the verdict is about a multi-tenant host. It cannot clear or
   condemn any one tenant, path or object under it. Say so and pivot to the specific origin.
 - **`coverage.granularity`** and **`coverage.scope`**: what the verdict is actually about. `node-only`
@@ -117,6 +123,39 @@ with a server's formatting on it. Then read these before writing your own summar
   roll-up counts it as out of depth, not applicable or not requested.
 - **`paramValues`**: the settings the run actually used. Check it before saying what depth a report
   covers.
+
+## Lookup tools
+
+The single-purpose tools return `columns`, `rows`, an `evidence` block and `advisories[]`, the same
+envelope as `query`. Each runs one procedure on the server, so its rows are as raw as a query's.
+
+- **`found`**, on `get_threat_context`, `lookup_tor_relay` and `lookup_tls_fingerprint`: `false` means
+  the graph holds no record of the indicator. Say exactly that. It is not a clean result, and for a Tor
+  lookup it is "no Tor exit record", not "not a Tor exit".
+- **`get_threat_context`** lists every feed, tag, actor and technique that names one indicator, without
+  the weighing a verdict applies. It answers *why* and *by whom*, never *how bad*: take the verdict from
+  `explain_indicator`. Its `coverage` is per layer (`feeds`, `tags`, `signals`, `actors`,
+  `techniques`), each `present`, `sparse` or `none`, and an empty list in a `sparse` or `none` layer
+  means too little data to say, never "no actor".
+- **`get_dns_history`**: one row per record, with `rrtype`, `value`, `current`, `firstObserved` and
+  `lastObserved` in epoch milliseconds. `direction: "reverse"` lists the names that pointed at an
+  address or name server. The `dns-history-coverage` advisory gives the history horizon: no record
+  before it is not evidence of absence.
+- **`get_whois_history`**: one row per snapshot. Read `whois-history-stale` and `whois-history-as-of`
+  first: the newest snapshot can be months old, and the domain may have been re-registered since. A
+  column the `whois-provenance-columns-off` advisory names is null on every row and says nothing about
+  the record, so a null `dnsSec` does not mean unsigned. Registrant and contact columns come back only
+  with `includeRegistrantContacts`, and only for an account that may see them; `contact-data-withheld`
+  says when they were held back.
+- **`get_spf_senders`**: `addresses`, `lookupCount`, `limitExceeded`, `unresolved`, `loops` and
+  `coverage`. An include it could not resolve is a gap in the answer, not an empty authorisation.
+- **`get_tech_stack`** and **`lookup_company`**: firmographic rows read `coverage: "structural-only"`.
+  Each technology carries a `basis`: observed infrastructure, web evidence or a hiring signal. A hiring
+  signal says the company advertised for the skill, not that the technology is deployed, and
+  `corroborated: true` means the graph's own DNS or mail records back the detection.
+- **`truncated`**, **`totalAvailable`**, **`totalIsLowerBound`** and **`nextCursor`**: the rows are one
+  page. Write "at least N" when `totalIsLowerBound` is true, and fetch the next page with `cursor` when
+  the question needs it.
 
 ## Attribution is not a verdict
 

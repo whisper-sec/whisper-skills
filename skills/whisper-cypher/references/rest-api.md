@@ -53,6 +53,10 @@ Errors come back as `application/problem+json` with a `type`, `title`, `status`,
 What is *not* there: no coverage block, no evidence block, no typed `errorCode`, no `fix`, no
 `pagination`. Those are connector fields.
 
+The HTTP API runs the engine's procedures with `CALL`, as the examples here do. The connector's `query`
+tool does not: it refuses a procedure `CALL` and names the connector tool that runs it instead. Cypher
+copied from here into `query` must drop the `CALL`.
+
 ## Keyless and keyed
 
 Keyless access is real, and it returns real answers.
@@ -65,15 +69,10 @@ columns come back empty, with an advisory saying which.
 With a key, sent as `X-API-Key`, the rate limit rises and deeper traversal and the rest of the surface
 open up. `Authorization: Bearer <key>` and `Authorization: ApiKey <key>` are also accepted.
 
-Ask the graph what access you actually have rather than assuming. This call never counts against quota:
-
-```cypher
-CALL whisper.quota() YIELD key, value
-RETURN key, value
-```
-
-It reports whether the request is anonymous, the key's status, the traversal-depth cap, the timeouts,
-the response-row caps, the concurrency limit, and the remaining hourly and daily budget.
+Ask the graph what access you actually have rather than assuming. The quota procedure in the first
+example above never counts against quota. It reports whether the request is anonymous, the key's
+status, the traversal-depth cap, the timeouts, the response-row caps, the concurrency limit, and the
+remaining hourly and daily budget. Through the connector, `check_quota` returns the same rows.
 
 **An invalid key does not fail the request.** It falls back to keyless access. The `X-Key-Status`
 response header, and the `keyStatus` row above, say why: `absent` when no key arrived, `malformed` when

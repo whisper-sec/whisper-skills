@@ -9,6 +9,9 @@ will return useful rows for your particular input: zero rows is a result you sti
 
 Blocks fenced `cypher-illustrative` are deliberately wrong and are shown to be recognised, not run.
 
+Some questions are answered by a tool rather than a pattern, because `query` refuses a procedure
+`CALL`. Those entries name the tool and say how to read what it returns.
+
 ## Contents
 
 - [Who hosts this, and on whose network](#who-hosts-this-and-on-whose-network)
@@ -88,31 +91,30 @@ the result with its coverage.
 
 ## Threat context: tags, actors and techniques
 
-One procedure call returns the feeds, tags, threat signals, attributed actors and ATT&CK techniques for
-an indicator, with its own coverage field.
-
-```cypher
-CALL whisper.context($indicator)
-YIELD indicator, found, tags, actors, techniques, coverage
-RETURN indicator, found, tags, actors, techniques, coverage
-LIMIT 5
-```
+A tool, not a pattern: `get_threat_context` returns the feeds, tags, threat signals, attributed actors
+and ATT&CK techniques for one indicator, with its own coverage field.
 
 `found: false` means the graph has no record of the indicator, not that it is clean. `coverage` is
 reported per layer: a layer marked `none` or `sparse` holds too little for its empty list to mean
-anything.
+anything. The feed list is unweighted; for a verdict, use `explain_indicator`.
+
+To walk from an anchored host to its attributed actors and their techniques yourself, follow the
+attribution edge out of the host. Both edges are computed when you ask, so keep the host anchored. An
+empty result here is the sparse actor layer, not "no actor".
+
+```cypher
+MATCH (h:HOSTNAME {name: $host})-[:ATTRIBUTED_TO]->(a:ACTOR)
+OPTIONAL MATCH (a)-[:USES_TECHNIQUE]->(t:ATTACK_PATTERN)
+RETURN a.name AS actor, collect(DISTINCT t.name) AS techniques
+LIMIT 25
+```
 
 ## Is this URL dangerous
 
-A hostname verdict says nothing about one path under it. `whisper.assessUrl` scores the path and the apex
-separately. Read `path_coverage` before `path_band`.
-
-```cypher
-CALL whisper.assessUrl([$url])
-YIELD url, band, path_band, apex_band, path_coverage, apex_coverage
-RETURN url, band, path_band, apex_band, path_coverage, apex_coverage
-LIMIT 10
-```
+A tool, not a pattern. A hostname verdict says nothing about one path under it, and `explain_indicator`
+takes the URL itself: it returns `band`, `apexBand` and `pathBand`, and `coverage` with its own
+`dataCoverage` and `apexCoverage`. Read the coverage before either band. `inspect_url` writes a full
+report on one URL, including the sites that share a phishing-kit path.
 
 ## Subdomains
 
@@ -136,16 +138,11 @@ LIMIT 100
 
 ## What it resolved to before
 
-`RESOLVES_TO` is today's DNS only. History comes from a procedure, one row per record with when it was
-observed and whether it is current. Read the advisory on the result: it says how far back the history
-for that name reaches.
-
-```cypher
-CALL whisper.history.dns($host)
-YIELD rrtype, value, current, firstObserved, lastObserved
-RETURN rrtype, value, current, firstObserved, lastObserved
-LIMIT 100
-```
+`RESOLVES_TO` is today's DNS only. History is a tool, not a pattern: `get_dns_history` returns one row
+per record with when it was observed and whether it is current. Pass `direction: "reverse"` for the
+names that pointed at an address or name server, and `types` for record types beyond the default
+address, alias, name-server and mail records. Read the advisory on the result: it says how far back the
+history for that name reaches, and nothing before that date is evidence of absence.
 
 ## Where does it resolve, geographically
 
@@ -206,15 +203,10 @@ LIMIT 1
 
 ## Who can send mail as this domain
 
-`whisper.spf.senders` expands the whole SPF chain server-side: the authorised addresses, how many DNS
-lookups the chain needs, whether it exceeds the lookup limit, and any include it could not resolve.
-
-```cypher
-CALL whisper.spf.senders($host)
-YIELD domain, addresses, addressCount, lookupCount, limitExceeded, unresolved, coverage
-RETURN domain, addressCount, lookupCount, limitExceeded, unresolved, coverage, addresses
-LIMIT 5
-```
+A tool, not a pattern: `get_spf_senders` expands the whole SPF chain server-side and returns the
+authorised addresses, how many DNS lookups the chain needs, whether it exceeds the lookup limit, any
+include it could not resolve, and any loop. An unresolved include is a gap in the answer, not an empty
+authorisation.
 
 ## Do two domains share anything
 
@@ -237,8 +229,8 @@ LIMIT 25
 
 ## Batch lookups
 
-Each unwound element stays an anchored lookup, so a few hundred is fast. Keep the list short when the
-body of the query calls a procedure, because that is one backend call per element.
+Each unwound element stays an anchored lookup, so a few hundred is fast. For the network owner,
+country and band of many names at once, `enrich_indicators` does it in one call.
 
 ```cypher
 UNWIND $hosts AS host
@@ -268,14 +260,9 @@ RETURN r.asn AS authorisedOrigin, r.maxLength AS maxLength, r.trustAnchor AS tru
 LIMIT 25
 ```
 
-Who announced a prefix over time, and how widely it was seen:
-
-```cypher
-CALL whisper.history.bgp($prefix)
-YIELD origin, prefix, startTime, endTime, visibility
-RETURN origin, prefix, startTime, endTime, visibility
-LIMIT 100
-```
+Who announced a prefix over time is a tool, not a pattern: `check_route_health`, given the prefix rather
+than the network, reports the origin history with the rest of the routing picture. Given a network, it
+skips the steps scoped to one prefix and says so.
 
 A multi-origin conflict is what a hijack looks like and also what legitimate anycast looks like. Report
 the conflict; do not report a hijack. The conflict edge points at every origin of the prefix, the
@@ -379,8 +366,14 @@ MATCH (f:FEED_SOURCE)<-[:LISTED_IN]-(x) RETURN f.name, count(x)
 
 ```cypher-illustrative
 // WRONG for history: RESOLVES_TO is today's answer only, so this cannot say what the
-// name resolved to last year. Use CALL whisper.history.dns instead.
+// name resolved to last year. Call the get_dns_history tool instead.
 MATCH (h:HOSTNAME {name: "example.com"})-[:RESOLVES_TO]->(ip:IPV4) RETURN ip.name LIMIT 50
+```
+
+```cypher-illustrative
+// WRONG: query runs pattern matching only and refuses a procedure CALL with
+// VALIDATION_REJECTED. Its suggestion names the tool to call: here, get_dns_history.
+CALL whisper.history.dns("example.com") YIELD rrtype, value RETURN rrtype, value LIMIT 50
 ```
 
 ```cypher-illustrative

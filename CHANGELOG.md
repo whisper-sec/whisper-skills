@@ -8,7 +8,38 @@ A changelog matters more here than in most repositories: once the plugin is list
 installed users without them asking, and this is the only place they can see what changed in the
 instructions their assistant is following.
 
-## [2.0.0] — unreleased
+## [2.1.0] — unreleased
+
+The connector's query tool now runs pattern matching only, and every client is given the same tool list.
+Content last verified against the live connector on 2026-12-03.
+
+### Changed
+
+- **The skills no longer send procedure calls through the query tool.** It refuses them and names the
+  tool to use instead. DNS and registration history, SPF senders, threat context, TLS fingerprints, Tor
+  relays, network threat density and URL verdicts now come from the connector's own tool for each, and
+  the Cypher patterns that called a procedure point at those tools.
+- The investigation playbook routes to the connector's newer investigation tools: attack surface, BGP
+  hijack exposure, DNS delegation, threat-actor attribution, vulnerability exposure, URL inspection, and
+  company and technology lookups.
+- Brand protection builds each takedown package with the connector's takedown tool, takes its watchlist
+  from the typosquat report's list of look-alikes the graph has not seen, and says when the split
+  between the brand's own registrations and third-party ones could not run.
+- A URL is assessed whole, path and apex separately, in a single investigation and in bulk triage.
+- The skills read the two newer coverage values. `unassessed`, a host the graph holds that no source
+  has judged, is never read as clean and goes with the never-seen rows; `listing-stopped` is reported
+  as a past listing. A coverage value the skills do not name is read as unqualified.
+- The documentation describes one tool list for every client.
+
+### Added
+
+- Each skill's `agents/openai.yaml` carries a display name, a short description and a default prompt.
+  OpenAI refuses an upload whose file lacks them.
+- Reading rules for the lookup tools: history horizons, stale registration records, per-layer threat
+  coverage and paged results.
+- An offline check that fails any procedure call taught in a skill, in a Cypher block or in prose.
+
+## [2.0.0] — 2026-11-24
 
 Everything in the previous release was written against a tool surface that no longer exists. This is a
 rewrite, not an edit. Content last verified against the live connector on 2026-11-23.
