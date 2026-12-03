@@ -21,7 +21,10 @@ follow it; the coverage rules below still decide what the table may claim.
 
 Normalise before you send anything.
 
-- Strip scheme, port, path and query. The graph anchors on bare hostnames and addresses.
+- Strip scheme, port, path and query from a hostname entry. The graph anchors on bare hostnames and
+  addresses. Keep a URL whole when its path matters, such as a link from a phishing report:
+  `explain_indicator` scores the path and the apex separately, and an apex verdict clears nothing under
+  a shared host.
 - Undo defanging: `hxxp`, `[.]`, `(.)`, `[:]` and similar. An analyst pasting from a ticket will have
   defanged everything.
 - Deduplicate, case-fold hostnames, and keep the original order: the analyst's row numbers are how they
@@ -44,6 +47,7 @@ If the list came from a file the user shared, read it rather than asking them to
 | The user wants each indicator scored, with its level and factors | `explain_indicator` with `detail: "full"` | scores each one; the only mode that returns a level for addresses, CIDRs, ASNs, CVE IDs and hashes |
 | The user wants many hostnames ranked by band | `explain_indicator` with `detail: "band"` | one bulk call, a coarse band per hostname, built for breadth |
 | Longer than `triage_watchlist` reads | band first over the hostnames, then full on the worst | breadth then depth, which is also how an analyst works |
+| The user wants who hosts each entry, not a verdict | `enrich_indicators` | network owner, country, origin network and band for many names in one call. Rows come back de-duplicated and out of input order, so match them back by name, and a `no-data` row goes in the never-seen section |
 
 Start with `triage_watchlist` unless the user asked for scores or a band ranking, or the list is longer
 than it reads. On `explain_indicator`, leaving `detail` unset lets the server choose by list size, which

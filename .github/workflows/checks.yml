@@ -41,6 +41,8 @@ jobs:
         run: python3 scripts/check_no_counts.py skills agents commands README.md
       - name: relative links resolve
         run: python3 scripts/check_links.py --offline .
+      - name: no procedure calls, which the connector's query tool refuses
+        run: python3 scripts/check_cypher.py --offline skills
 
   validator:
     # The official validator is what the plugin review pipeline runs, so run it here too

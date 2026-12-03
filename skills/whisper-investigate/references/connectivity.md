@@ -25,8 +25,9 @@ making another call to probe.
 |---|---|---|
 | The tools do not appear at all | The connector was never added, or the client is holding a stale session | Add WhisperGraph from the client's connector or plugin directory where it is listed; otherwise add `https://mcp.whisper.security` as a custom connector. Then sign in. If it was added, disconnect and reconnect: a stale session is the usual cause of a wrong tool list |
 | `401`, `unauthorized`, `invalid token` | The connector is added but the sign-in never completed | Open the connector in the client's settings, connect it again, and let the browser reach the page that says the window can be closed |
-| A tool these skills name is missing | A client holding an older session | Disconnect and reconnect. The tool list can differ between clients, but every tool these skills call is listed in every client |
-| A tool call never returns | The run went past the client's tool-call timeout | Use a lighter call. For `map_infrastructure` and `map_supply_chain`, drop to the default `level` |
+| A tool these skills name is missing | A client holding an older session | Disconnect and reconnect. Every client is given the same tool list, so a missing tool means the client cached an older one |
+| A tool call never returns | The run went past the client's tool-call timeout | Use a lighter call. For `map_infrastructure`, `map_supply_chain` and `map_attack_surface`, drop to the default `level` |
+| Queries start failing on a limit | The account's query budget or depth cap | `check_quota` reports the limits and what is used; say which one was hit rather than retrying |
 | The client shows tool names with a prefix, such as `mcp__…__` | Normal. Some clients namespace connector tools | Ignore the prefix; the tool is the last segment |
 
 The setup guide covers each client's steps: https://www.whisper.security/docs/ai/mcp/setup
@@ -44,7 +45,7 @@ message. `retryable` is read straight off the code, and `suggestion` says what t
 | `SCHEMA_ERROR` | A label, property, relationship type or column name is wrong. Call `explain_schema` for the entity, then fix the query. Never retry unchanged |
 | `SYNTAX_ERROR` | Malformed Cypher. Fix it. Never retry unchanged |
 | `LIMIT_ERROR` | A `LIMIT` or `SKIP` the server could not bound, such as one bound to a parameter that is missing or null. Bind the parameter or write a literal, as the returned fix says |
-| `VALIDATION_REJECTED` | A query-safety rule failed. Read `suggestion`, and apply `fix` if one is attached; see below |
+| `VALIDATION_REJECTED` | A query-safety rule failed, or the query was a procedure `CALL`, which `query` never runs. Read `suggestion`: for a procedure it names the tool that runs it. Apply `fix` if one is attached; see below |
 | `MULTI_STATEMENT_REJECTED` | More than one statement in one call. Split at each top-level `;` and send one statement per call |
 | `QUERY_TOO_EXPENSIVE` | Stopped for size, not duration. Paging will not help. Anchor a node, connect the disconnected patterns, or stage the traversal with `WITH` |
 | `QUERY_UNSERVABLE` | The engine refused to plan the shape, or the data is not available to this account. Reshape it: anchor the scan, or split the query-time hop out. If it persists, say the data is not available rather than reporting an empty result |
@@ -83,10 +84,10 @@ you meant. Fix the source rather than relying on the correction.
 
 | Class | Calls | Behaviour |
 |---|---|---|
-| Instant, cached | `explain_schema`, `read_docs` | Call when needed, no warning |
-| Fast | `explain_indicator`, `identify`, an anchored `query` | Call freely |
+| Instant, cached | `explain_schema`, `read_docs`, `check_quota` | Call when needed, no warning |
+| Fast | `explain_indicator`, `identify`, the lookup tools such as `get_dns_history`, an anchored `query` | Call freely |
 | Seconds | the named investigation tools at their default level | Fine; say what you are running |
-| Can run long | `map_infrastructure` or `map_supply_chain` above the default `level`, on a large estate | **Warn before calling**, and offer the default level first |
+| Can run long | `map_infrastructure`, `map_supply_chain` or `map_attack_surface` above the default `level`, on a large estate | **Warn before calling**, and offer the default level first |
 
 A verdict over many hostnames belongs in one `explain_indicator` call with `detail: "band"`, rather than
 in many individual scored calls.

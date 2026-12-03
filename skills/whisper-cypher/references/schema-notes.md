@@ -25,7 +25,7 @@ One connected graph, so a single query can cross from a web link to the building
 | Physical | facilities, internet exchanges, submarine cables and their landings, CDN points of presence, cloud regions |
 | Network | autonomous systems and their names, announced and allocated prefixes, BGP adjacency and path observations, RPKI ROAs and IRR route objects |
 | Addressing | IPv4 and IPv6 addresses, CIDR blocks, GeoIP city and country |
-| Naming and DNS | hostnames, the domain hierarchy, top-level domains and their operators, nameservers, DNSSEC, certificates and certificate transparency, DNS history through procedures |
+| Naming and DNS | hostnames, the domain hierarchy, top-level domains and their operators, nameservers, DNSSEC, certificates and certificate transparency, and DNS history through the `get_dns_history` tool |
 | Ownership | organisations, registrars, WHOIS and RDAP contacts, company profiles |
 | Email | mail exchangers, the SPF mechanism chain, DMARC reporting, DKIM signing, and per-domain mail posture such as DMARC policy, MTA-STS, TLS-RPT and BIMI |
 | Web | hyperlinks and redirects between hosts, the technologies a host runs |
@@ -90,8 +90,8 @@ they are synthesised only when you anchor one end. Anchor them and they work; co
 you get zero. If an edge you are sure exists is missing from the listing, try anchoring before
 concluding it is gone.
 
-TLS fingerprints have no populated edges to walk. Look a fingerprint up by its hash with
-`CALL whisper.lookupTlsFingerprint([hash])`.
+TLS fingerprints have no populated edges to walk. Look a fingerprint up by its hash with the
+`lookup_tls_fingerprint` tool.
 
 ## Traversal chains worth memorising
 
@@ -129,17 +129,13 @@ A city's `name` is an identifier; `displayName` is the readable form. Each chain
 These describe the live graph and never count against quota, so prefer them to any written-down list,
 including this one.
 
-| Call | Returns |
+| Ask | Returns |
 |---|---|
-| `CALL db.labels()` | every node label with its count |
-| `CALL db.relationshipTypes()` | every edge type with the labels observed on each end |
-| `CALL db.propertyKeys()` | every property name in use |
-| `CALL db.schema('json')` | a structured overview; also accepts `'markdown'` and `'details'` |
-| `CALL db.procedures()` | every procedure, with its signature |
+| `explain_schema` with no argument | every node label with its count, and which labels are too large to scan |
+| `explain_schema` with a label | its properties, its inbound and outbound edges with directions and the labels on the far end, which edges are computed at query time, and a sample traversal |
+| the `whisper://schema/full` resource | the property reference for every label at once |
+| the `whisper://stats` resource | live totals, so no query has to count the graph |
 
-The relationship listing yields a column named `type`, alongside the source and target labels, a count,
-and flags marking aliases and declared-but-empty types. Those flags are exactly what a drift check
-wants.
-
-From the connector, `explain_schema` wraps the same information in a form built for reading, and the
-`whisper://schema/full` resource carries the property reference at once.
+`query` refuses a call to the engine's own introspection procedures, such as `db.labels`, and names
+`explain_schema` instead. The HTTP API in [rest-api.md](rest-api.md) still runs them, for a script that
+needs the raw listing.

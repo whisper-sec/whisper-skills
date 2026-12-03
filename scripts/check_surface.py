@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Assert that every MCP tool, resource and workflow slug named anywhere in this repo
-still exists on the live server, and that the skills stay portable across clients.
+still exists on the live server, and that the skills name only tools every client lists.
 
 This is the check that stops the repo going stale. The previous version of these skills
 named four tools that had been removed, and nothing caught it for three months.
 
-The server publishes a fixed tool list per client in its manifest (`toolLists`). A skill is
-portable only if every tool it names is on every one of those lists, so files under skills/
-are held to the tools all lists share, and may not name a workflow slug at all: they reach
-workflows through the named tools. The review cases in plugin.json are held to the same
-shared list, because a reviewer runs them in a client that lists only those tools.
+The server's manifest publishes the tool lists it gives clients (`toolLists`). Today every
+client gets the same one list. Should the server ever publish more than one, a skill must
+work on all of them, so files under skills/ are held to the tools every list shares, and
+the review cases in plugin.json to the same set, because a reviewer runs them in one of
+those clients. A manifest with no `toolLists` gives every client its whole `tools` list.
+Skills may not name a workflow slug at all: they reach workflows through the named tools.
 
 No credentials. Both sources are public, so this runs identically on a fork's pull
 request and on a maintainer's.
@@ -39,7 +40,6 @@ SCAN_EXT = (".md", ".json")
 # reason, and expect a second reviewer to ask for it.
 NOT_TOOL_NAMES = {
     # response fields
-    "path_band", "path_coverage",  # whisper.assessUrl columns, named in the cypher patterns
     "data_coverage", "shared_host", "no_data", "known_clean", "structural_only",
     "malicious_evidenced", "first_seen", "last_seen", "row_count", "execution_time",
     "host_class", "vendor_id", "canonical_name", "is_canonical", "sub_labels",
@@ -112,11 +112,13 @@ def live_surface():
     resources = {uri.rstrip("/") for uri in entry_names(manifest, "resources", "uri")}
     prompts = entry_names(manifest, "prompts", "name", default=[])
     lists = manifest.get("toolLists")
+    if lists is None:
+        # No per-client lists published: every client is given the whole tool list.
+        lists = {"tools": sorted(tools)}
     if not isinstance(lists, dict) or not lists or not all(
             isinstance(v, list) and v and all(isinstance(n, str) for n in v)
             for v in lists.values()):
-        raise SurfaceChanged("the live manifest no longer publishes toolLists, the per-client "
-                             "tool lists, as lists of tool names")
+        raise SurfaceChanged("the live manifest's toolLists is no longer a map of tool-name lists")
     portable = set.intersection(*(set(v) for v in lists.values()))
     slugs = gallery_slugs(fetch(GALLERY, as_json=False)) | prompts
     return tools, resources, prompts, slugs, portable, sorted(lists)
@@ -132,8 +134,8 @@ def tool_problem(token, tools, portable, skill_file):
     if token not in tools:
         return "`%s` is not a live MCP tool (live: %s)" % (token, ", ".join(sorted(tools)))
     if skill_file and token not in portable:
-        return ("`%s` is not on every client's tool list, so a skill cannot rely on it "
-                "(on every list: %s)" % (token, ", ".join(sorted(portable))))
+        return ("`%s` is not on every tool list the server gives clients, so a skill cannot "
+                "rely on it (on every list: %s)" % (token, ", ".join(sorted(portable))))
     return None
 
 
@@ -214,8 +216,8 @@ def review_cases(portable, path=REVIEW_MANIFEST):
             for tool in (t.strip() for t in named.split(",")):
                 if tool and tool not in portable:
                     fails.append(
-                        "%s: review.test_cases.%s[%d] expects `%s`, which is not on every "
-                        "client's tool list" % (shown, kind, i, tool)
+                        "%s: review.test_cases.%s[%d] expects `%s`, which is not on every tool "
+                        "list the server gives clients" % (shown, kind, i, tool)
                     )
     return fails
 
@@ -233,8 +235,8 @@ def main(paths):
         return 2
 
     print(
-        "live surface: %d tools, %d on every client list (%s), %d resources, %d prompts, "
-        "%d gallery slugs"
+        "live surface: %d tools, %d on every client tool list (lists: %s), %d resources, "
+        "%d prompts, %d gallery slugs"
         % (len(tools), len(portable), ", ".join(lists), len(resources), len(prompts), len(slugs))
     )
     fails = scan(paths, tools, resources, slugs, portable) + review_cases(portable)

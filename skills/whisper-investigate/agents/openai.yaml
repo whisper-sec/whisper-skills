@@ -1,3 +1,7 @@
+interface:
+  display_name: "Investigate an indicator"
+  short_description: "Triage one domain, IP, URL or hash"
+  default_prompt: "Is 8.8.8.8 malicious? Show the evidence behind the verdict."
 dependencies:
   tools:
     - type: "mcp"

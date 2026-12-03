@@ -24,8 +24,9 @@ rows. Write "WhisperGraph has no DMARC reporting recorded for this domain", and 
 user to check it directly.
 
 TLS fingerprints have no populated edges to walk. A fingerprint is looked up by its hash instead, with
-`CALL whisper.lookupTlsFingerprint([hash])` through `query`, so "this address presents no TLS
-fingerprint" is never a finding.
+`lookup_tls_fingerprint`, so "this address presents no TLS fingerprint" is never a finding. A
+`found: false` row from it means the hash is not in the graph, not that the software behind it is
+benign.
 
 The same rule applies to any step a report lists in `incompleteSteps[]`, and to any step whose status
 says it had no coverage.
@@ -65,6 +66,9 @@ Registration data is partial, redacted, and self-declared.
   a domain.
 - Registration is captured per registrable domain. History for a subdomain is empty by construction, so
   ask about the parent domain instead.
+- Registration history can lag. `get_whois_history` says so in its advisories: when the newest record
+  is old, the domain may have been re-registered since, and that record describes the earlier
+  registration. A null field it marks as not provided says nothing about the record.
 - Many records are missing fields entirely. A query that requires a WHOIS field will silently drop
   otherwise-good rows, so make those matches optional.
 
@@ -72,9 +76,9 @@ Registration data is partial, redacted, and self-declared.
 
 A verdict is about one node at one granularity, and the `coverage` block says which.
 
-- A hostname verdict says nothing about a specific URL under it. A URL has its own verdict, from
-  `CALL whisper.assessUrl([url])` through `query`, which reports the path and the apex separately. A
-  clean apex does not clear a link somebody was sent.
+- A hostname verdict says nothing about a specific URL under it. A URL has its own verdict:
+  `explain_indicator` takes the URL and reports the path and the apex separately, and `inspect_url`
+  writes a full report on one URL. A clean apex does not clear a link somebody was sent.
 - `sharedHost: true` marks a multi-tenant apex, such as shared hosting, user-content platforms, link
   shorteners and cloud storage front-ends. One malicious tenant does not condemn the apex, and a clean
   apex does not clear a tenant. Pivot to the specific origin address.

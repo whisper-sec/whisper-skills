@@ -29,8 +29,8 @@ company name rather than a domain; guessing the apex is how a sweep ends up scan
 Ask which they want before running anything, because they are different jobs:
 
 - **Registered look-alikes**: what exists now. This is the actionable sweep and the default.
-- **A watchlist**: the generated set, including names nobody has registered. Useful for defensive
-  registration and for alerting if one appears. Not findings, and must never be reported as such.
+- **A watchlist**: common look-alike names the graph has not seen. Useful for defensive registration
+  and for alerting if one appears. Not findings, and must never be reported as such.
 
 If the brand owns several apexes, sweep each one. A sweep of the main domain says nothing about the
 regional ones.
@@ -47,10 +47,16 @@ loses the evidence trail, and manufactures false positives by construction: a ge
 plausible string, and treating a generated string as a candidate finding is how a sweep produces a
 hundred alarms about domains nobody registered.
 
-For the watchlist, run the generator inside a query: `CALL whisper.variants(domain)` returns the
-generated set, registered or not. Read `registered` and `inDns` for which names exist; the older
-`exists` column only says the name was ever seen. A watchlist needs no threat enrichment, because there
-is nothing yet to enrich. Label the output as unregistered, every time.
+For the watchlist, read the section of the `find_typosquats` report that lists common look-alikes the
+graph has not seen. They are generated names, not findings, and not proof that a name is free: a
+registrar check is what says whether one can be registered. The report shows a sample of them, and its
+`truncations[]` says how many it dropped. A watchlist needs no threat enrichment, because there is
+nothing yet to enrich. Label the output as not seen by the graph, every time.
+
+**Check whether the brand-owned split ran.** Telling a defensive registration from a squat needs
+registration data the signed-in account may not be able to read. When the report says ownership was
+not checked, or lists the ownership steps in `planLimitedSteps[]` or `incompleteSteps[]`, nothing was
+excluded as brand-owned: say so, and call no look-alike third-party on that basis.
 
 ## 3. Registered is not malicious
 
@@ -77,7 +83,9 @@ is which: the whole point of the attack is that the rendered form is indistingui
 
 For the weaponised and the genuinely suspicious, find who is behind them, starting with the
 infrastructure: `investigate_indicator` on the domain, or `map_infrastructure` for what else its owner
-runs. Shared hosting, name servers and registrar are the safest pivots.
+runs. Shared hosting, name servers and registrar are the safest pivots. `get_whois_history` gives the
+registrar, dates and name servers of each registration, and `get_threat_context` names any threat actor
+a listed look-alike is attributed to.
 
 Look up registrant contacts only when the user asks who registered a domain. Then pass
 `includeRegistrantContacts: true`, or use the registrant patterns in the `whisper-cypher` skill. Contact
@@ -95,10 +103,10 @@ of the findings and say so.
 
 ## 5. Build the takedown package
 
-When the user wants something to send, assemble it from what the tools returned for each domain: the
-`explain_indicator` verdict with its sources, the `investigate_indicator` report with its numbered
-evidence, and the hosting and registrar it names. Lay it out for the registrar or hosting provider that
-can act on it.
+When the user wants something to send, call `build_takedown_package` for each weaponised domain. It
+assembles a takedown dossier for one scam or phishing domain, with the same per-step record and numbered
+evidence as the other investigation tools. Leave `includeRegistrantContacts` unset unless the user asks
+who registered the domain. Lay the result out for the registrar or hosting provider that can act on it.
 
 Quote the reports' cited findings rather than paraphrasing them: the citations are the point, and
 paraphrase is where they get lost. Then add, in your own words: which brand asset is being impersonated,

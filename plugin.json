@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "whisper-graph",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Investigation playbooks for the WhisperGraph internet-infrastructure graph: indicator triage that reads coverage before it reports a verdict, bulk triage over a SIEM export, Cypher that passes the server's validator, and brand-protection sweeps.",
   "author": {
     "name": "Whisper Security",
@@ -103,7 +103,7 @@
         "commerce_description": "WhisperGraph does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "Investigation playbooks for the read-only WhisperGraph connector: single-indicator investigation, bulk triage of indicator lists, Cypher authoring and brand-protection sweeps, each built on the connector's named investigation tools."
+        "release_notes": "Version 2.1.0. The playbooks call the connector's own tools for DNS and registration history, SPF senders, threat context, TLS fingerprints, Tor relays and URL verdicts, because the query tool no longer runs procedures. They also route to the connector's newer investigation tools for attack surface, takedown packages, BGP hijack exposure, DNS delegation, threat actors and vulnerability exposure, and each skill declares its display name and a default prompt."
       }
     }
   }
