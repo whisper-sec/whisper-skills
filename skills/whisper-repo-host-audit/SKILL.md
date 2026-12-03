@@ -71,7 +71,9 @@ LIMIT 200
 
 A target the graph has never seen, or one whose chain ends with no address on record, is a dangling
 candidate. The graph's DNS view can lag the live one, and a target can resolve today with no address
-recorded here, so a candidate needs a live DNS lookup before anyone acts on it. Offer that lookup;
+recorded here, so a candidate needs a live DNS lookup before anyone acts on it. The reverse holds too:
+some providers answer for every name under their domain, so a target whose service is gone can still
+show addresses, and an address on record does not prove the service behind the target exists. Offer that lookup;
 WhisperGraph cannot make it, because it never contacts the hosts it describes.
 
 `find_subdomain_takeovers` adds what the graph holds for the rest of each zone. Its dangling step can
