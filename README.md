@@ -45,9 +45,10 @@ same way in every client.
 
 ## Install
 
-Everything here needs the connector. Add it first: on Claude it is listed in the Connectors Directory as
-WhisperGraph, and every other client takes one URL and a browser sign-in. The
-[setup guide](https://www.whisper.security/docs/ai/mcp/setup) has the steps for each client.
+Everything here needs the connector. On Claude it is listed in the Connectors Directory as WhisperGraph,
+the ChatGPT and Codex plugin brings it with the skills, and every other client takes one URL and a
+browser sign-in. The [setup guide](https://www.whisper.security/docs/ai/mcp/setup) has the steps for each
+client.
 
 **Claude Code, as a plugin**
 
@@ -61,8 +62,12 @@ command that connects the server or works out why it is not answering.
 
 **ChatGPT and Codex**
 
-This repository is also laid out as a plugin package for ChatGPT and Codex: `plugin.json` carries the
-listing and review fields, `mcp.json`
+WhisperGraph is in the plugin directory that ChatGPT and Codex share. In ChatGPT, open the
+[WhisperGraph plugin page](https://chatgpt.com/plugins/plugin_asdk_app_6b04d6c357e481919e7fc5d579b84c34),
+choose **Install plugin**, and complete the sign-in when ChatGPT asks for it. In Codex, install it from the
+same directory. The plugin brings the skills and the connector together, so there is nothing else to add.
+
+This repository is the plugin package: `plugin.json` carries the listing and review fields, `mcp.json`
 declares the connector with OAuth sign-in, and each skill declares its name and its dependency on the
 connector in `agents/openai.yaml`. The package is `plugin.json`, `mcp.json`, `skills/`, `assets/` and
 `LICENSE`. The subagent and the slash command are Claude Code components and are not part of it.
