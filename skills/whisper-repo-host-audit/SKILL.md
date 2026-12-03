@@ -82,9 +82,12 @@ record the repository defines.
 ## 3. Read what came back
 
 - **Never seen is not clean.** A host with coverage `no-data`, or band `UNKNOWN`, has no record in the
-  graph. It goes in its own section, never in the assessed table.
+  graph, and one with coverage `unassessed` is held but judged by no source. Both go in their own
+  section, never in the assessed table. A `listing-stopped` host was listed once and is not now: report
+  it as a past listing, with the dates.
 - **Check failed is not clean.** A refused chunk, a timeout, coverage `unknown`, `ambiguous`, `partial`
-  or `deadline-hit`, or a row with no coverage is listed with its reason.
+  or `deadline-hit`, a row with no coverage, or a coverage value not named here is listed with its
+  reason.
 - **Attribution is not a verdict.** `identify` says who runs a host, not whether it is safe, and a band
   `UNKNOWN` there means unattributed, never suspect.
 - **Where it appears changes what it means.** A flagged host in an allowlist or a content security policy
@@ -105,8 +108,8 @@ record the repository defines.
 | host | where | who runs it | verdict |
 |---|---|---|---|
 
-### Never seen by the graph (<n>)
-<host> (<file>:<line>) · … — no record; not a clean result
+### Never seen or never assessed (<n>)
+<host> (<file>:<line>) · … — no record or no assessment; not a clean result
 
 ### Check failed (<n>)
 <host> — <reason>
