@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Agent Skills frontmatter
@@ -49,8 +49,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - run: npm install -g @anthropic-ai/claude-code
@@ -70,8 +70,8 @@ jobs:
     outputs:
       drifted: ${{ steps.verdict.outputs.drifted }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - id: verdict
@@ -110,7 +110,7 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: file or update the drift issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -126,10 +126,16 @@ jobs:
 
               python3 scripts/check_surface.py skills agents commands README.md
               python3 scripts/check_cypher.py skills
+              python3 scripts/check_links.py .
 
           A removed or renamed tool is a MAJOR release. Fix the skills; do not suppress the check."
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "$body"
           else
+            # The label is created here rather than assumed: a missing label made every
+            # issue creation fail, so months of drift went unreported. --force makes this
+            # a no-op when the label already exists.
+            gh label create drift --force --color B60205 \
+              --description "The live WhisperGraph surface no longer matches this repo"
             gh issue create --title "$title" --label "drift" --body "$body"
           fi

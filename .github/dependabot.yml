@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # The workflows pin each action to a major version. Nothing else in this repository
+  # updates those pins, so without this they drift onto runtimes that reach end of life.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]

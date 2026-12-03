@@ -8,6 +8,11 @@ every reader, and it is cheap to catch.
 
 No credentials. Pass --offline to skip the network half.
 
+Exit codes, as for the other live checks: 0 clean, 1 a dead link, 2 when an external URL
+could not be read, with a server error or a connection that timed out or was refused, and
+nothing was dead. A 2 is an outage somewhere else, so the nightly job must not file it as
+drift: a 503 from GitHub once did exactly that.
+
 Usage:  python3 scripts/check_links.py [--offline] [path ...]
 """
 import ipaddress
@@ -40,6 +45,11 @@ MANIFEST_FILES = (".json", ".yml", ".yaml")
 # on its own, so it surfaces here as an error rather than being resolved silently.
 ALIVE_CODES = {301, 302, 303, 307, 308, 400, 401, 403, 405, 406, 409, 422, 429}
 DEAD_CODES = {404, 410}
+UNREACHABLE = 2
+
+
+class Unreachable(Exception):
+    """The URL could not be read for a reason on the far side: not evidence the link is dead."""
 
 
 def is_public(url):
@@ -63,11 +73,16 @@ def is_public(url):
 
 
 def check_url(url):
+    """None when the link is alive, a reason when it is dead; raises Unreachable otherwise.
+
+    A server error, a timeout or a refused connection says the far side could not answer,
+    not that the resource is gone. A host that does not resolve is dead.
+    """
     if urlsplit(url).scheme not in ("http", "https"):
         return "unsupported scheme"
     if not is_public(url):
         return "resolves to a non-public address; refusing to fetch"
-    last = None
+    last, transient = None, False
     for method in ("HEAD", "GET"):
         request = urllib.request.Request(
             url, method=method, headers={"User-Agent": UA, "Accept": "*/*"}
@@ -76,15 +91,19 @@ def check_url(url):
             with urllib.request.urlopen(request, timeout=25) as response:
                 if response.status < 400:
                     return None
-                last = "HTTP %s" % response.status
+                last, transient = "HTTP %s" % response.status, response.status >= 500
         except urllib.error.HTTPError as exc:
             if exc.code in ALIVE_CODES:
                 return None
             if exc.code in DEAD_CODES:
                 return "HTTP %s" % exc.code
-            last = "HTTP %s" % exc.code
+            last, transient = "HTTP %s" % exc.code, exc.code >= 500
         except (urllib.error.URLError, OSError) as exc:
-            last = str(getattr(exc, "reason", exc))
+            reason = getattr(exc, "reason", exc)
+            last = str(reason)
+            transient = not isinstance(reason, socket.gaierror)
+    if transient:
+        raise Unreachable(last)
     return last
 
 
@@ -133,19 +152,32 @@ def main(argv):
             "deliberately if the repo really grew this much." % (len(external), MAX_URLS)
         )
         offline = True
+    unreachable = []
     if not offline:
         for url in sorted(external):
-            error = check_url(url)
+            try:
+                error = check_url(url)
+            except Unreachable as exc:
+                unreachable.append("%s -> %s (named in %s)"
+                                   % (url, exc, ", ".join(sorted(set(external[url])))))
+                continue
             if error:
                 for path in sorted(set(external[url])):
                     fails.append("%s: %s -> %s" % (path, url, error))
     else:
         print("--offline: external URLs not fetched")
 
+    for u in unreachable:
+        print("UNREACHABLE", u)
     for f in fails:
         print("FAIL", f)
-    print("%d failure(s)" % len(fails))
-    return 1 if fails else 0
+    print("%d failure(s), %d unreachable" % (len(fails), len(unreachable)))
+    if fails:
+        return 1
+    if unreachable:
+        print("Only unreachable URLs: an outage on the far side, not a defect in this repository.")
+        return UNREACHABLE
+    return 0
 
 
 if __name__ == "__main__":
