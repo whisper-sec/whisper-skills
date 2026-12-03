@@ -104,13 +104,16 @@ anything.
 | What you got | What to say |
 |---|---|
 | `dataCoverage: "no-data"` | "WhisperGraph has no record of this host. That is not a clean verdict: a newly registered domain looks exactly like this. Judge it on registration age, hosting and your own context." |
-| `unknown`, `ambiguous`, `partial` or `deadline-hit` | The check did not reach a full answer. Say which, and do not read the level or band as clean. |
+| `unassessed` | The graph holds the host, but no feed, allowlist or popularity source has assessed it. Its band reads `NONE` and nothing vouched for it: say it is unassessed, never clean, and ask the same next questions as for `no-data`. |
+| `listing-stopped` | A feed listed it and none lists it now. History, not a current listing: not clean, and not a current threat. Give the dates of the listing. |
+| `unknown`, `ambiguous`, `partial` or `deadline-hit` | The check did not reach a full answer. Say which, and do not read the level or band as clean. `ambiguous` means the evidence points both ways: hand that one to a person. |
 | `known-clean` | "We hold coverage for this host and it is not listed at this granularity." Say **assessed**, never **safe**, and check `sharedHost`. |
 | `malicious-evidenced` | Real evidence exists even at a low level. Report the sources. |
 | `not-applicable` | An ASN or a CIDR. The level rates the network's threat density; it is not a listing. Read `breakdown`, and for an ASN `reputation`, which runs the other way: higher is better. |
 | `known-cve` or `known-hash` | A CVE ID or a file hash. Report what the row says about it; no host stands behind it. |
 | `band: "UNKNOWN"` | Never observed. Off the severity scale, not at the bottom of it. |
 | **No `coverage`, or no `dataCoverage` in it** | The row came back on a degraded path, so check `source`. A row without the qualification has **not** been qualified as clean. Say so, and re-request that one indicator on its own before writing a verdict. |
+| **Any value this table does not name** | Unqualified. Only `known-clean` supports the word "assessed" with no finding; read anything else as not clean, and say which value you got. |
 
 **`sharedHost: true`** means the verdict describes a multi-tenant host, not the thing under it. A clean
 result on a shared apex clears nothing about the specific path, object or tenant the user asked about.

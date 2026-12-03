@@ -8,7 +8,7 @@ write around it. Where the report and these rules disagree about coverage, these
 ## Contents
 
 - [The verdict is a pair](#the-verdict-is-a-pair)
-- [Three kinds of absence](#three-kinds-of-absence)
+- [Kinds of absence](#kinds-of-absence)
 - [Fields to read on every verdict](#fields-to-read-on-every-verdict)
 - [Never sort by score](#never-sort-by-score)
 - [Investigation reports](#investigation-reports)
@@ -35,12 +35,14 @@ Worked cases:
 | severity `LOW`, coverage `known-clean` | `LOW · assessed` | "known-clean" alone reads as safe; it is banded LOW |
 | severity `INFO`, coverage `malicious-evidenced` | `INFO · malicious-evidenced` | "INFO" alone hides evidenced malicious content |
 | band `UNKNOWN`, level `UNSCORED`, coverage `no-data` | `UNKNOWN · never seen` | "UNKNOWN" alone reads as suspicious; it is unobserved |
+| band `NONE`, coverage `unassessed` | `NONE · unassessed` | "NONE" alone reads as checked and clean; nothing vouched for it |
+| band `NONE`, coverage `listing-stopped` | `NONE · listing stopped` | "NONE" alone hides that a feed listed it before |
 | severity `LOW`, coverage `not-applicable` (an ASN) | `LOW · network density` | a network's level rates density, not a listing |
 
 Render `known-clean` as **assessed**, never as **clean**. It means "we hold coverage for this host", not
 "this host is safe".
 
-## Three kinds of absence
+## Kinds of absence
 
 They are different findings and must never be merged into one.
 
@@ -48,6 +50,7 @@ They are different findings and must never be merged into one.
 |---|---|---|
 | Checked, nothing found | coverage `known-clean`, no signals | `NONE · assessed` |
 | Never observed | coverage `no-data`, or band `UNKNOWN` | `UNKNOWN · never seen` |
+| Observed, never assessed | coverage `unassessed`: the graph holds it, and no source has judged it | `NONE · unassessed` |
 | Could not check, or no settled answer | `source: "unavailable"`, coverage `unknown`, `ambiguous`, `partial` or `deadline-hit`, a row with no `coverage` or no `dataCoverage` in it, a `DB_UNAVAILABLE` or `DB_TIMEOUT` error, a step listed in `incompleteSteps[]`, or `deadline_hit` on a neighbourhood walk | `— · check failed (<reason>)` |
 
 A failed check is never a negative finding. An empty neighbourhood alongside `deadline_hit: true` is a
@@ -56,10 +59,12 @@ summarised as having found nothing.
 
 ## Fields to read on every verdict
 
-- **`coverage.dataCoverage`**: `known-clean` · `malicious-evidenced` · `no-data` · `unknown` ·
-  `ambiguous` · `partial` · `deadline-hit` · `not-applicable` (an ASN or CIDR) · `known-cve` ·
-  `known-hash`. The single most important field in the response. Only `known-clean` and
-  `malicious-evidenced` are assessments of a host; the rest qualify or withhold one.
+- **`coverage.dataCoverage`**: `known-clean` · `malicious-evidenced` · `listing-stopped` ·
+  `unassessed` · `no-data` · `unknown` · `ambiguous` · `partial` · `deadline-hit` · `not-applicable` (an
+  ASN or CIDR) · `known-cve` · `known-hash`. The single most important field in the response. Only
+  `known-clean`, `malicious-evidenced` and `listing-stopped` are assessments of a host, and only
+  `known-clean` supports "nothing found"; the rest qualify or withhold one. A value missing from this
+  list is unqualified, never clean.
 - **`coverage.sharedHost`**: when true, the verdict is about a multi-tenant host. It cannot clear or
   condemn any one tenant, path or object under it. Say so and pivot to the specific origin.
 - **`coverage.granularity`** and **`coverage.scope`**: what the verdict is actually about. `node-only`

@@ -26,6 +26,9 @@ Content last verified against the live connector on 2026-12-03.
   from the typosquat report's list of look-alikes the graph has not seen, and says when the split
   between the brand's own registrations and third-party ones could not run.
 - A URL is assessed whole, path and apex separately, in a single investigation and in bulk triage.
+- The skills read the two newer coverage values. `unassessed`, a host the graph holds that no source
+  has judged, is never read as clean and goes with the never-seen rows; `listing-stopped` is reported
+  as a past listing. A coverage value the skills do not name is read as unqualified.
 - The documentation describes one tool list for every client.
 
 ### Added
