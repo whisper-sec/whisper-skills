@@ -1,0 +1,11 @@
+interface:
+  display_name: "Repository host audit"
+  short_description: "Check the hosts a repository uses"
+  default_prompt: "Audit the hostnames and IP addresses in this repository, and flag any dangling DNS record."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "whisper-graph"
+      description: "WhisperGraph connector: read-only investigation tools over the internet-infrastructure graph"
+      transport: "streamable_http"
+      url: "https://mcp.whisper.security"
