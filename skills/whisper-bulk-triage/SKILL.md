@@ -133,6 +133,10 @@ shows up — prioritise it by registration age and hosting, not by the empty res
 _<mode> · <tool> · ask for the Cypher if you want the evidence trail_
 ```
 
+In the feeds column of a scored row, count the `sources` entries whose `listingClass` is `threat` and
+whose `liveness` is `LIVE`. An `attribution-only` entry means a listed domain resolves to that address,
+and counting those makes a busy shared address look like the worst row in the table.
+
 Keep the original row numbers. Collapse the long tail of unremarkable rows into a single counted line
 and offer to list them, rather than printing two hundred rows of nothing.
 

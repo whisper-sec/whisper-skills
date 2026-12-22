@@ -87,9 +87,19 @@ it. [references/visual-confusables.md](references/visual-confusables.md) lists, 
 brand domain can use, the characters that render the same in Chrome and Android, in Safari, and in Edge,
 and how closely.
 
-1. Take the registrable label of each look-alike and of the brand. Decode a punycode label to its
-   Unicode form first, with a code tool when one is available. Never decode punycode by eye: a label you
-   cannot decode is not scored, and you say so.
+1. Take the registrable label of each look-alike and of the brand. When the report holds any `xn--` name,
+   decode every one before you write the answer: those are the names this section exists to order. With
+   a shell or a code tool, one short script does it, and also prints each code point to look up:
+
+   ```bash
+   python3 -c 'import sys
+   for n in sys.argv[1:]:
+       s = n.split(".")[0][4:].encode().decode("punycode")
+       print(n, s, ["U+%04X" % ord(c) for c in s if ord(c) > 127])' xn--e1awd7f.com
+   ```
+
+   Never decode punycode by eye. Only when no code tool is available is a label left unscored, and then
+   you say so.
 2. Score a look-alike only when its label has the brand label's length and every character that
    differs is a Unicode stand-in for the brand's character, such as a Cyrillic letter for a Latin one. A
    swapped, doubled, missing or added letter, a different plain letter or digit, or a different
@@ -117,9 +127,9 @@ registrar, dates and name servers of each registration, and `get_threat_context`
 a listed look-alike is attributed to.
 
 Look up registrant contacts only when the user asks who registered a domain. Then pass
-`includeRegistrantContacts: true`, or use the registrant patterns in the `whisper-cypher` skill. Contact
-emails and phone numbers are withheld unless the signed-in account may see them, so an empty contact
-field means withheld or not recorded, never "no registrant".
+`includeRegistrantContacts: true`, or use the registrant patterns in the `whisper-cypher` skill. The
+registrant organisation, contact emails and phone numbers are withheld unless the signed-in account may
+see them, so an empty field means withheld or not recorded, never "no registrant".
 
 Two cautions that decide whether the attribution is real:
 

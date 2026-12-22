@@ -142,15 +142,18 @@ pre-submit checklist:
   cut the rows, or the result was replaced. This is a sample, not a census. `pagination` carries `hasMore` and a `nextCursor`; send the same query with
   `cursor` for the next page. Paging is by offset, so `ORDER BY` a returned property such as `n.name`,
   or a row can repeat or slip between pages.
-- **`advisories[]`**: the run succeeded and the engine has something to say, each with a `kind` and a
-  `message`. Surface it.
+- **`advisories[]`**: the run succeeded and the engine has something to say, each with a `kind` and
+  usually a `message`. Surface it. One that says data is withheld changes what the rows mean: a query
+  that needs only withheld data comes back with **no rows**, which is "withheld from this account", never
+  "nothing there".
 
 `format` changes the shape: `table` by default, `compact` for far fewer tokens past a couple of dozen
 rows, `graph` to add nodes and edges. `pageSize` pages a result instead of truncating it.
 
-Errors are typed. Branch on `errorCode`, not on the message text, and honour `retryable`: retry at most
-once, and only for a retryable code, narrowing a timed-out query first and backing off after a rate
-limit. The codes and their handling are in [references/query-rules.md](references/query-rules.md).
+Errors are typed. Branch on `errorCode`, not on the message text, and honour the `retryable` on the
+response: retry at most once, and only when it is true, narrowing a timed-out query first. A rate limit
+is retryable only while too many queries are running at once; a spent query budget is not. The codes and
+their handling are in [references/query-rules.md](references/query-rules.md).
 
 ## 7. Prefer a tool to a deep traversal
 
@@ -212,9 +215,10 @@ These patterns query published registration and infrastructure data for defensiv
 indicator, mapping an estate you own, or attributing infrastructure already implicated in an
 investigation.
 
-Run the registrant patterns only when the user asks who registered a domain. Contact emails and phone
-numbers are withheld unless the signed-in account may see them, and the engine says so in
-`advisories[]`; an empty contact column then means withheld, never "no registrant". The registrant pivot
+Run the registrant patterns only when the user asks who registered a domain. The registrant organisation,
+contact emails and phone numbers are withheld unless the signed-in account may see them, and the engine
+says so in `advisories[]`; an empty contact column, or no rows at all, then means withheld, never "no
+registrant". Ask for the registrar in a query of its own, which every account can read. The registrant pivot
 resolves to a natural person as often as to an organisation. Use it to connect infrastructure, not to
 profile the person behind it, and say whose estate you are mapping and why when that is not already
 clear from the conversation.

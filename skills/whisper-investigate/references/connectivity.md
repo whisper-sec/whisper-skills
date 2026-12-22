@@ -38,7 +38,7 @@ connector is unavailable and that the indicator is unresolved.
 ## Typed errors from the query tool
 
 `query` returns a typed envelope rather than free text, so branch on `errorCode` rather than parsing a
-message. `retryable` is read straight off the code, and `suggestion` says what to change.
+message. `retryable` says whether the same call can succeed, and `suggestion` says what to change.
 
 | Code | What to do |
 |---|---|
@@ -51,13 +51,15 @@ message. `retryable` is read straight off the code, and `suggestion` says what t
 | `QUERY_UNSERVABLE` | The engine refused to plan the shape, or the data is not available to this account. Reshape it: anchor the scan, or split the query-time hop out. If it persists, say the data is not available rather than reporting an empty result |
 | `DEPTH_EXCEEDED` | The traversal is deeper than this account may go. The Cypher is valid. Shorten it |
 | `DB_TIMEOUT` | Retryable, but not unchanged: narrow it first, then retry once |
-| `RATE_LIMITED` | Retryable. Back off; do not loop |
+| `RATE_LIMITED` | Read `retryable`. True: too many queries at once, so let one finish, then retry once. False: the hourly or daily query budget is spent. Stop, and tell the user when it resets, which `check_quota` reports |
 | `ENGINE_ERROR` | Retryable once. If it persists, report the error to the user |
 | `DB_UNAVAILABLE` | Retryable. Report it as a failed check, never as a clean result |
+| `INVALID_API_KEY` | The key behind this connection was refused as revoked, unknown or malformed. Ask the user to sign in again or replace it. Never retry unchanged |
+| any other code | Read `retryable`, relay the message and `suggestion` as they stand, and treat the check as failed |
 
-Retry at most once, and only for a retryable code: narrow a timed-out query first, and back off after a
-rate limit. Never resend a query that failed for any other reason unchanged. Two failures of the same
-call is a report to the user, not a third attempt.
+Retry at most once, and only when `retryable` is true: narrow a timed-out query first, and let a running
+query finish after a rate limit. Never resend a query that failed for any other reason unchanged. Two
+failures of the same call is a report to the user, not a third attempt.
 
 There is no `CYPHER_SYNTAX_ERROR` code. If you are branching on that name, you are working from an old
 contract.

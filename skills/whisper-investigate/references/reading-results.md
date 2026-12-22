@@ -84,10 +84,20 @@ summarised as having found nothing.
   `unavailable` means neither path could answer, which is a failed check.
 - **`factors[]` and `explanation`**: the arithmetic and the reasoning behind the level. Show them. They are
   the cheapest credibility in the response.
-- **`sources`** groups the feeds behind a verdict as `threat`, `nonThreat` and `unclassified`. Each entry
-  carries its `feedId`, `category`, `weight`, `firstSeen`, `lastSeen` and `liveness`. A non-threat list,
-  such as a popularity ranking, is not evidence of harm, and a sighting from years ago is not one from
-  this morning: say which you have.
+- **`sources`** groups the listings behind a verdict as `threat`, `nonThreat` and `unclassified`. Each
+  entry carries its `feedId`, `category`, `weight`, `firstSeen`, `lastSeen`, `liveness` and
+  `listingClass`. Go by `listingClass`, not by the group an entry sits in or the length of the list:
+  - `threat`: a feed lists this indicator.
+  - `attribution-only`: a listed domain resolves to this address. It adds nothing to the score and says
+    nothing against the address, and a busy shared address collects many of them.
+  - `non-threat`: a roster, such as a popularity ranking or a public-resolver list. Not evidence of harm.
+
+  The number of feeds in a report is the number of `threat` entries whose `liveness` is `LIVE`. Any other
+  `liveness` is a listing its source has stopped publishing: history, with its dates. A sighting from
+  years ago is not one from this morning, so say which you have.
+- **`withheldSourceCount`**, above zero: that many sources list the indicator and cannot be named here. A
+  high level beside an empty list of feeds then still rests on evidence. Say that the sources are
+  withheld, never that there are none.
 - **`reputation`** on an ASN runs the other way from severity: higher is better. Never put it in a
   severity column.
 
@@ -115,6 +125,8 @@ with a server's formatting on it. Then read these before writing your own summar
   are looking at a sample, and the words *all*, *every*, *none*, *only* and *complete* are banned from
   your answer.
 - **`incompleteSteps[]`**: name these in the first sentence, not a footnote.
+- **`planLimitedSteps[]`**: steps refused because of this account's own limits. They are gaps too: say
+  what was not checked.
 - **`coverage`**: the per-run roll-up. `stepsNoCoverage`, `stepsError`, `stepsSkipped`,
   `stepsUnreported` and `stepsTruncated` are gaps. `stepsOutOfDepth`, `stepsNotApplicable` and
   `stepsNotRequested` are not: the run was complete for what it was asked.
@@ -156,6 +168,9 @@ envelope as `query`. Each runs one procedure on the server, so its rows are as r
 - **`truncated`**, **`totalAvailable`**, **`totalIsLowerBound`** and **`nextCursor`**: the rows are one
   page. Write "at least N" when `totalIsLowerBound` is true, and fetch the next page with `cursor` when
   the question needs it.
+- **`resultTruncated`**: the answer was too large, so only its leading rows came back. `rowsKept` and
+  `rowsOmitted` say how many, and `guidance` names the argument that narrows the call. Say how many rows
+  are missing, or narrow the call and run it again.
 
 ## Attribution is not a verdict
 

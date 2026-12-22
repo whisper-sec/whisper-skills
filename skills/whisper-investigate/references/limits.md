@@ -23,8 +23,8 @@ absent in the world. Never write "this domain has no DMARC reporting configured"
 rows. Write "WhisperGraph has no DMARC reporting recorded for this domain", and if it matters, tell the
 user to check it directly.
 
-TLS fingerprints have no populated edges to walk. A fingerprint is looked up by its hash instead, with
-`lookup_tls_fingerprint`, so "this address presents no TLS fingerprint" is never a finding. A
+TLS fingerprints are recorded for few addresses, so "this address presents no TLS fingerprint" is never a
+finding. To learn what a fingerprint is, look its hash up with `lookup_tls_fingerprint`. A
 `found: false` row from it means the hash is not in the graph, not that the software behind it is
 benign.
 
@@ -60,10 +60,10 @@ Registration data is partial, redacted, and self-declared.
 - Registrant strings are chosen by the registrant. They are attacker-controlled input in exactly the
   cases that matter most, and the corpus contains junk, bidirectional-override characters and HTML
   entities. Quote them; never restate them as fact.
-- Contact emails and phone numbers are withheld unless the signed-in account may see them, and the named
-  investigation tools leave them out unless `includeRegistrantContacts` is set. A missing email means
-  withheld or not recorded, never "no registrant". Fetch contacts only when the user asks who registered
-  a domain.
+- The registrant organisation, contact emails and phone numbers are withheld unless the signed-in account
+  may see them, and the named investigation tools leave them out unless `includeRegistrantContacts` is
+  set. A missing one means withheld or not recorded, never "no registrant". The registrar, dates and name
+  servers are not withheld. Fetch contacts only when the user asks who registered a domain.
 - Registration is captured per registrable domain. History for a subdomain is empty by construction, so
   ask about the parent domain instead.
 - Registration history can lag. `get_whois_history` says so in its advisories: when the newest record

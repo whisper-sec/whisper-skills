@@ -56,9 +56,9 @@ LIMIT 100
 Send the vendors in chunks no larger than the `LIMIT`, and check that each chunk comes back with one row
 per vendor. A vendor missing from the rows is a gap, not a pass.
 
-Pass the distinct name-server and mail-server hosts to `identify` with `neighbourhood: false`, which
-attributes without walking each host's surroundings. It has a per-call ceiling and refuses a larger batch
-rather than truncating it, so split the hosts into chunks under it. Group by the vendor it names:
+Pass the distinct name-server and mail-server hosts to `identify` as `hosts`, with `neighbourhood: false`,
+which attributes without walking each host's surroundings. It has a per-call ceiling and refuses a larger
+batch rather than truncating it, so split the hosts into chunks under it. Group by the vendor it names:
 
 - A `DIRECT` or `DERIVED` row names the operator: group by `canonical_name`.
 - When `is_canonical` is false, `canonical_name` is the nearest known vendor, not the host's own

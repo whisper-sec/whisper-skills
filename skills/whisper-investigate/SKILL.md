@@ -86,9 +86,8 @@ browser says the window can be closed. Do not retry, do not fall back to another
 answer from memory.
 
 **If a call fails any other way**, report the error and treat the indicator as unresolved, exactly as above.
-Retry once only if the error is marked `retryable`: narrow a timed-out query first, and back off after a
-rate limit.
-[references/connectivity.md](references/connectivity.md) has the failure table and the error codes.
+Retry once only if the error is marked `retryable`: narrow a timed-out query first, and let a running
+query finish after a rate limit. [references/connectivity.md](references/connectivity.md) has the failure table and the error codes.
 
 ## 3. Read the answer honestly
 
@@ -129,6 +128,11 @@ not the answer:
 **`level` is banded from `verdictScore`, not from `score`.** The two scales differ between indicator
 types, so never compare or rank indicators by score.
 
+**Count only the listings that name this indicator.** `sources` can hold many entries that do not. Read
+each entry's `listingClass`: `attribution-only` means a listed domain resolves to this address, which says
+nothing against the address, and `non-threat` is a roster, such as a popularity or public-resolver list.
+When you say how many feeds list something, count the `threat` entries whose `liveness` is `LIVE`.
+
 **Surface every advisory** in `coverage.advisories[]` or `advisory`, such as an allowlist vouch, next to
 the verdict. It changes what the verdict means.
 
@@ -138,8 +142,8 @@ arrive without the coverage qualification, so say it is a cached read. `unavaila
 not a clean result.
 
 **A report reads finished whether or not it is.** Each named investigation tool returns `results[]`, one
-per run. Before summarising one, check `complete`, `incompleteSteps[]`, `truncations[]` and the
-`coverage` roll-up: `stepsNoCoverage`, `stepsError`, `stepsSkipped`, `stepsUnreported` and
+per run. Before summarising one, check `complete`, `incompleteSteps[]`, `planLimitedSteps[]`, `truncations[]`
+and the `coverage` roll-up: `stepsNoCoverage`, `stepsError`, `stepsSkipped`, `stepsUnreported` and
 `stepsTruncated`. If any is non-empty or above zero, name what is missing in your first sentence, not in a
 footnote. When `truncations[]` is non-empty, the words *all*, *every*, *none*, *only* and *complete* may
 not appear in your answer: write "at least N" and say what was dropped. A step skipped as out of depth,

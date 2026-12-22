@@ -474,6 +474,12 @@ def check_skill_interface(path, fails):
             if os.path.isabs(value) or not os.path.isfile(target):
                 fails.append("%s: interface.%s must be a relative path to a file in the skill"
                              % (path, key))
+    # OpenAI's skill-creator guidance: the default prompt names its skill as $skill-name.
+    # Without it Codex can answer straight from the connector's tools and never load the skill.
+    skill = os.path.basename(os.path.dirname(os.path.dirname(path)))
+    prompt = (interface.get("default_prompt") or "").strip()
+    if prompt and not re.search(r"\$%s(?![A-Za-z0-9_-])" % re.escape(skill), prompt):
+        fails.append("%s: interface.default_prompt must name the skill as $%s" % (path, skill))
 
 
 def check_skill_dependencies(server, fails):
