@@ -14,7 +14,9 @@ Two layers, because one is not enough:
      pattern: the engine qualifies any statement that names contact data when the
      caller lacks the contact-data entitlement, and a keyless check never has it. The
      plan still comes back, so such a block is checked like any other and listed as
-     needing the entitlement to run.
+     needing the entitlement to run. A block that mixes contact data with data every
+     caller may read is NOT exempt: the server removes the contact hops and plans what
+     is left, so the shipped pattern is not the one that runs. Split it in two.
   2. Token cross-check against the live label and relationship-type listings. EXPLAIN
      will happily plan a query naming an edge type or a property that does not exist,
      so layer 1 alone would pass a pattern that silently returns nothing forever.
@@ -53,15 +55,12 @@ PACE_SECONDS = 0.4
 MAX_ATTEMPTS = 4
 UNREACHABLE = 2
 
-# Real and traversable, but synthesised only when an endpoint is anchored, so absent
-# from the relationship-type listing. Keep this list short, and re-check it when the
-# nightly job reports drift. Last confirmed: 2026-08-09.
-EXTRA_EDGES = {"PARENT_OF"}
-
 # Advisories about the caller's plan, not the pattern. The engine attaches them to any
 # statement that names contact data (an EMAIL or PHONE label, a HAS_EMAIL or HAS_PHONE
 # edge) when the caller lacks the contact-data entitlement, which a keyless check never
 # has. Keep this to entitlement kinds: every other advisory still fails the block.
+# contact-hop-withheld is left out on purpose: it means the block mixes contact data with
+# data every caller may read, and the server cut the contact hops out before running it.
 ENTITLEMENT_KINDS = {"contact-data-not-entitled", "contact-data-withheld"}
 
 BLOCK_RE = re.compile(r"```cypher(-illustrative)?\n(.*?)```", re.S)
@@ -121,7 +120,7 @@ def live_schema():
     first_labels, first_edges = label_rows[0], edge_rows[0]
     if not isinstance(first_labels, dict) or not isinstance(first_edges, dict):
         raise RuntimeError("unexpected schema row shape")
-    return set(first_labels["l"]), set(first_edges["t"]) | EXTRA_EDGES
+    return set(first_labels["l"]), set(first_edges["t"])
 
 
 def check_block(path, index, cypher, labels, edges):
@@ -227,7 +226,7 @@ def main(argv):
         print("This is an outage or a rate limit, not a defect in this repository.")
         return UNREACHABLE
 
-    print("live schema read: labels and relationship types (extra: %s)" % sorted(EXTRA_EDGES))
+    print("live schema read: labels and relationship types")
     fails, notes, checked, skipped = list(procedure_fails), [], 0, 0
     for path in files:
         text = texts[path]

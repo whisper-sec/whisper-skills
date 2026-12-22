@@ -29,6 +29,7 @@ Some questions are answered by a tool rather than a pattern, because `query` ref
 - [Batch lookups](#batch-lookups)
 - [Routing: neighbours, RPKI and history](#routing-neighbours-rpki-and-history)
 - [Physical presence of a network](#physical-presence-of-a-network)
+- [Malware files seen on a host](#malware-files-seen-on-a-host)
 - [Is this address a Tor exit](#is-this-address-a-tor-exit)
 - [Who registered it](#who-registered-it)
 - [Patterns that look right and are not](#patterns-that-look-right-and-are-not)
@@ -294,6 +295,26 @@ RETURN ix.name AS exchange
 LIMIT 100
 ```
 
+## Malware files seen on a host
+
+Files that malware researchers collected from a host. Keep the `rel` filter: the same edge also joins a
+host to ordinary files such as its site icon, which are not malware. Each edge carries the `url` the file
+was seen at, with its own `firstSeen` and `lastSeen` in epoch milliseconds: an old sighting is history,
+not a current finding.
+
+```cypher
+MATCH (h:HOSTNAME {name: $host})-[seen:HAS_FILE]->(f:FILE)
+WHERE seen.rel = "payload"
+RETURN f.name AS file, f.fileType AS type, f.families AS families, seen.url AS url,
+       seen.lastSeen AS lastSeen
+ORDER BY seen.lastSeen DESC
+LIMIT 50
+```
+
+A code host, file-sharing service or content network collects many of these from its users, and one
+tenant's file does not condemn the host: report the URL, not the apex. No rows means no malware file
+is on record, not that the host is clean. For a verdict on a hash, use `explain_indicator`.
+
 ## Is this address a Tor exit
 
 ```cypher
@@ -307,22 +328,40 @@ policy, not a verdict.
 
 ## Who registered it
 
-Run these only when the user asks who registered a domain. Registration data is sparse and redacted, so
-use optional matches or a missing field drops the whole row. Contact emails and phone numbers are
-withheld unless the signed-in account may see them, and the result's `advisories[]` says so: an empty
-contact column then means withheld, never "no registrant".
+The registrar and the registration dates, which every account can read. The dates are epoch
+milliseconds. Registration data is sparse, so keep the match optional or a missing field drops the row.
 
 ```cypher
 MATCH (h:HOSTNAME {name: $host})
 OPTIONAL MATCH (h)-[:HAS_REGISTRAR]->(r:REGISTRAR)
-OPTIONAL MATCH (h)-[:HAS_EMAIL]->(e:EMAIL)
-OPTIONAL MATCH (h)-[:REGISTERED_BY]->(o:ORGANIZATION)
-RETURN r.name AS registrar, e.name AS contactEmail, o.name AS organization
+RETURN r.registrarName AS registrar, r.name AS registrarId,
+       h.registrationDate AS registered, h.expirationDate AS expires
 LIMIT 10
 ```
 
+Who the registrant is, as a separate query. A domain's registrant organisation, contact emails and phone
+numbers are contact data, withheld unless the signed-in account may see them. Run this one, and the pivot
+below it, only when the user asks who registered the domain.
+
+```cypher
+MATCH (h:HOSTNAME {name: $host})
+OPTIONAL MATCH (h)-[:HAS_EMAIL]->(e:EMAIL)
+OPTIONAL MATCH (h)-[:REGISTERED_BY]->(o:ORGANIZATION)
+RETURN e.name AS contactEmail, o.name AS organization
+LIMIT 10
+```
+
+Read `advisories[]` before you read the rows. None of these means "no registrant":
+
+| Advisory `kind` | What happened | What to say |
+|---|---|---|
+| `contact-data-not-entitled` | the query needs contact data, so it came back with no rows at all | the registrant is withheld from this account |
+| `contact-hop-withheld` | the contact hops were taken out before the query ran, and the columns named in `resolved` read null | those columns are withheld; the other columns are real |
+| `contact-data-withheld` | some values in the answer were left out | the empty contact fields are withheld |
+
 The pivot that turns one bad domain into an actor's estate. A privacy service's shared address clusters
-nothing: check what the address actually is before drawing a conclusion.
+nothing: check what the address actually is before drawing a conclusion. Where contact data is withheld
+the pivot returns no rows, which does not mean the domain stands alone.
 
 ```cypher
 MATCH (h:HOSTNAME {name: $host})-[:HAS_EMAIL]->(e:EMAIL)

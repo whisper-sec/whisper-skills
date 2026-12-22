@@ -52,12 +52,13 @@ dangling.
 
 | Question | Call | Notes |
 |---|---|---|
-| Who runs each hostname? | `identify` | hostnames only, since a bare address has no hostname node. It has a per-call ceiling and refuses a larger batch, so chunk |
+| Who runs each hostname? | `identify`, with the list in `hosts` | hostnames only, since a bare address has no hostname node. It has a per-call ceiling and refuses a larger batch, so chunk |
 | Is any host flagged? | `explain_indicator`, with `detail: "band"` over the hostnames and `detail: "full"` over the addresses | read the coverage before the band |
 | Does a record the repository defines point at nothing? | `query` with the record pattern below | a candidate, never a confirmed takeover |
-| What else in a zone could be taken over? | `find_subdomain_takeovers`, once per zone the repository defines records in | it reads the graph's view of the zone, which samples its subdomains |
+| What else in a zone could be taken over? | `find_subdomain_takeovers`, once per zone the repository defines records in | it reads the graph's view of the zone, which samples its subdomains. Scan only zones the repository's owner holds, never the provider's zone a record points into. When no file names the zone, skip this scan only, and say so |
 
-Pass each alias record the repository defines as `{name, target}`:
+Pass each alias record the repository defines as `{name, target}`. The pattern starts from the target, so
+the record's own label is enough for `name`, and it runs whether or not the zone is known:
 
 ```cypher
 UNWIND $records AS r

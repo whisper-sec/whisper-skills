@@ -42,8 +42,9 @@ A success returns `columns`, `rows`, one object per row keyed by column name, an
 row count and server-side execution time. Two more fields appear when they apply:
 
 - **`advisories`**: notes from the engine about a run that succeeded, each with a `kind` and a `message`.
-  Some say a column was withheld from this caller, which makes an empty value withheld rather than
-  absent. Surface them.
+  Some say data was withheld from this caller, which makes an empty value withheld rather than absent. A
+  query that needs only withheld data comes back with no columns and no rows, and the advisory is the
+  one sign that it was not answered. Surface them.
 - **`rewrittenQuery`**: the engine corrected a drifted label, such as `DOMAIN` to `HOSTNAME`, and ran the
   corrected query. An advisory names the change. Fix the source.
 
@@ -72,13 +73,14 @@ open up. `Authorization: Bearer <key>` and `Authorization: ApiKey <key>` are als
 Ask the graph what access you actually have rather than assuming. The quota procedure in the first
 example above never counts against quota. It reports whether the request is anonymous, the key's
 status, the traversal-depth cap, the timeouts, the response-row caps, the concurrency limit, and the
-remaining hourly and daily budget. Through the connector, `check_quota` returns the same rows.
+remaining hourly and daily budget. Through the connector, `check_quota` returns the same limits.
 
-**An invalid key does not fail the request.** It falls back to keyless access. The `X-Key-Status`
-response header, and the `keyStatus` row above, say why: `absent` when no key arrived, `malformed` when
-one arrived and could not be read. Shallow-looking results, a depth error on a query that used to work,
-or an unexpected rate limit almost always mean a bad or missing header. Check the key status before you
-debug the query.
+**A refused key fails the request, and a missing one does not.** A key that is revoked, unknown or
+malformed gets a `401` with `error: "invalid_api_key"` and a `reason`, and the query does not run. When no
+key arrives at all, the request is answered as keyless. The `X-Key-Status` response header, and the
+`keyStatus` row above, say which: `absent` means no key reached the server. Shallow-looking results, a
+depth error on a query that used to work, or an unexpected rate limit usually mean the header was
+dropped or its variable was empty. Check the key status before you debug the query.
 
 ## Handling a key
 

@@ -84,8 +84,8 @@ such as `n.name`, to page by key. A row that slipped between pages is not an abs
 
 ## Typed error codes
 
-Branch on `errorCode`. `retryable` is read straight off the code, so you never have to parse a message
-to decide.
+Branch on `errorCode`, and read `retryable` on the response, so you never have to parse a message to
+decide.
 
 | Code | Retry? | Do this |
 |---|---|---|
@@ -98,13 +98,15 @@ to decide.
 | `QUERY_UNSERVABLE` | no | the engine refused to plan the shape, or the data is not available to this account. Reshape it; if it persists, say the data is not available rather than reporting an empty result |
 | `DEPTH_EXCEEDED` | no | the Cypher is valid but deeper than this account may go: shorten it |
 | `DB_TIMEOUT` | yes | narrow it first, then retry once |
-| `RATE_LIMITED` | yes | back off; do not loop |
+| `RATE_LIMITED` | read `retryable` | true: too many queries at once, so let one finish, then retry once. False: the hourly or daily query budget is spent. Stop, and tell the user when it resets, which `check_quota` reports |
 | `ENGINE_ERROR` | yes | retry once; if it persists, report the error to the user |
 | `DB_UNAVAILABLE` | yes | report a failed check, never a clean result |
+| `INVALID_API_KEY` | no | the key behind this connection was refused as revoked, unknown or malformed: ask the user to sign in again or replace it |
+| any other code | read `retryable` | relay the message and `suggestion` as they stand, and treat the check as failed |
 
-Retry at most once, and only for a retryable code: narrow a timed-out query first, and back off after a
-rate limit. Never resend a query that failed for any other reason unchanged. Two failures of the same
-call is a report to the user, not a third attempt.
+Retry at most once, and only when `retryable` is true: narrow a timed-out query first, and let a running
+query finish after a rate limit. Never resend a query that failed for any other reason unchanged. Two
+failures of the same call is a report to the user, not a third attempt.
 
 There is no `CYPHER_SYNTAX_ERROR`. A syntax problem arrives as `SCHEMA_ERROR` or `SYNTAX_ERROR`.
 

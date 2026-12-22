@@ -22,16 +22,20 @@ One connected graph, so a single query can cross from a web link to the building
 
 | Layer | What is in it |
 |---|---|
-| Physical | facilities, internet exchanges, submarine cables and their landings, CDN points of presence, cloud regions |
+| Physical | facilities, internet exchanges, submarine cables and their landings, CDN points of presence, cloud regions, cell towers |
 | Network | autonomous systems and their names, announced and allocated prefixes, BGP adjacency and path observations, RPKI ROAs and IRR route objects |
-| Addressing | IPv4 and IPv6 addresses, CIDR blocks, GeoIP city and country |
+| Addressing | IPv4 and IPv6 addresses, CIDR blocks, GeoIP city and country, the locations operators publish for their own blocks |
 | Naming and DNS | hostnames, the domain hierarchy, top-level domains and their operators, nameservers, DNSSEC, certificates and certificate transparency, and DNS history through the `get_dns_history` tool |
-| Ownership | organisations, registrars, WHOIS and RDAP contacts, company profiles |
+| Ownership | organisations and their parents, registrars, WHOIS and RDAP contacts, company profiles, sanctioned entities and the lists that name them |
 | Email | mail exchangers, the SPF mechanism chain, DMARC reporting, DKIM signing, and per-domain mail posture such as DMARC policy, MTA-STS, TLS-RPT and BIMI |
 | Web | hyperlinks and redirects between hosts, the technologies a host runs |
-| Threat | feed sources and categories, threat signals and tags, threat actors and their ATT&CK techniques, Tor relays, TLS fingerprints, crypto wallets |
+| Threat | feed sources and categories, threat signals and tags, threat actors and their ATT&CK techniques, files and the hosts they were seen on, Tor relays, TLS fingerprints, crypto wallets |
 
-CVE IDs and file hashes are not graph labels. Assess them with `explain_indicator`.
+CVE IDs are not a graph label: assess one with `explain_indicator`. A file is a `FILE` node whose
+`name` is its SHA-256, so anchor on that. An MD5 or SHA-1 is a plain property there, not an anchor: give
+those to `explain_indicator`, which takes all three and returns the verdict as well. Being a `FILE` node
+is not a finding, since site icons are files too: `rel` on the `HAS_FILE` edge reads `payload` for
+malware collected from the host.
 
 ## Naming rules that catch everyone
 
@@ -85,13 +89,9 @@ planned and is rejected outright, which is the good case, because it tells you. 
 `[*1..N]` patterns *do* follow query-time edges and return rows normally; there is no need to split them
 into single hops. A `CHILD_OF` walk can climb to the top-level domain unless you stop it there.
 
-A few edges are real and traversable but do not appear in the relationship-type listing at all, because
-they are synthesised only when you anchor one end. Anchor them and they work; count them globally and
-you get zero. If an edge you are sure exists is missing from the listing, try anchoring before
-concluding it is gone.
-
-TLS fingerprints have no populated edges to walk. Look a fingerprint up by its hash with the
-`lookup_tls_fingerprint` tool.
+TLS fingerprints hang off the addresses that present them, through `EMITS_TLS_FINGERPRINT`, but few
+addresses carry one. An address with none on record has not been fingerprinted. To learn what a
+fingerprint is, look its hash up with the `lookup_tls_fingerprint` tool.
 
 ## Traversal chains worth memorising
 
@@ -131,7 +131,7 @@ including this one.
 
 | Ask | Returns |
 |---|---|
-| `explain_schema` with no argument | every node label with its count, and which labels are too large to scan |
+| `explain_schema` with no argument | every node label with its count, and which labels are too large to scan. A label marked `countWithheld` has its size withheld, not zero |
 | `explain_schema` with a label | its properties, its inbound and outbound edges with directions and the labels on the far end, which edges are computed at query time, and a sample traversal |
 | the `whisper://schema/full` resource | the property reference for every label at once |
 | the `whisper://stats` resource | live totals, so no query has to count the graph |

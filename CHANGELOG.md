@@ -8,7 +8,41 @@ A changelog matters more here than in most repositories: once the plugin is list
 installed users without them asking, and this is the only place they can see what changed in the
 instructions their assistant is following.
 
-## [2.2.0] — unreleased
+## [2.3.0] — 2026-12-22
+
+The playbooks now match how the live server withholds registration contacts, classes threat listings and
+reports refusals. Content last verified against the live connector on 2026-12-22.
+
+### Changed
+
+- **The registrar and the registrant are asked for in separate queries.** A registrant organisation,
+  contact email or phone number is withheld unless the signed-in account may see it, and a query that
+  needs only withheld data comes back with no rows. The skills say "withheld from this account" for that,
+  never "no registrant".
+- Feed counts leave out listings that do not name the indicator. A shared address that listed domains
+  merely resolve to no longer reads as the worst row in a table, and a listing its source has stopped
+  publishing is reported as history.
+- A report says so when sources list an indicator but cannot be named to this account, when a step was
+  refused because of the account's limits, and when a result was too large to return whole.
+- A rate limit is retried only when the server says it can succeed. A spent hourly or daily budget stops
+  the run and tells the user when it resets.
+- The HTTP reference says that a refused API key fails the request, instead of falling back to keyless
+  access.
+- TLS fingerprints are described as recorded for few addresses, rather than as having nothing to walk.
+- Each skill's default prompt names its skill, so ChatGPT and Codex load the playbook instead of answering
+  straight from the connector's tools.
+- Brand protection decodes every punycode look-alike before it reports, with a ready command, so the names
+  that render as the brand in a browser are listed first.
+- The repository audit scans only zones the repository's owner holds, never the hosting provider's zone.
+
+### Added
+
+- A pattern for the malware files seen on a host, with the filter that keeps ordinary files such as site
+  icons out of it.
+- The layers the schema notes did not name: files, cell towers, operator-published block locations,
+  organisation parents and sanctioned entities.
+
+## [2.2.0] — 2026-12-03
 
 Content last verified against the live connector on 2026-12-03.
 
@@ -24,7 +58,7 @@ Content last verified against the live connector on 2026-12-03.
   Edge paint into the address bar, from an excerpt of the Whisper visual-confusables dataset (CC BY 4.0)
   shipped with the skill. Rendering orders a bucket and never makes a look-alike a finding.
 
-## [2.1.0] — unreleased
+## [2.1.0] — 2026-12-03
 
 The connector's query tool now runs pattern matching only, and every client is given the same tool list.
 Content last verified against the live connector on 2026-12-03.

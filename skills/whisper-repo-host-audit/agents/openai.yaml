@@ -1,7 +1,7 @@
 interface:
   display_name: "Repository host audit"
   short_description: "Check the hosts a repository uses"
-  default_prompt: "Audit the hostnames and IP addresses in this repository, and flag any dangling DNS record."
+  default_prompt: "Use $whisper-repo-host-audit to audit the hostnames and IP addresses in this repository, and flag any dangling DNS record."
 dependencies:
   tools:
     - type: "mcp"
