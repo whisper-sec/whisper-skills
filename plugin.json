@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "whisper-graph",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Investigation playbooks for the WhisperGraph internet-infrastructure graph: indicator triage that reads coverage before it reports a verdict, bulk triage over a SIEM export, Cypher that passes the server's validator, and brand-protection sweeps.",
   "author": {
     "name": "Whisper Security",
@@ -105,7 +105,7 @@
         "commerce_description": "WhisperGraph does not sell products or process payments."
       },
       "publication": {
-        "release_notes": "Version 2.3.0. Default prompts now name their playbook, so it loads every time. Registrar and registrant are asked for separately, and registrant details withheld from your account are reported as withheld, never as missing. Feed counts leave out listings that only point at an address through another domain, so a busy shared address no longer looks malicious. Reports say when a source cannot be named, a step was refused by your account's limits, or a result was cut short. A spent query budget stops the run instead of retrying. Brand protection decodes international look-alike domains and lists first the ones that look identical in a browser. New Cypher pattern: malware files seen on a host."
+        "release_notes": "Version 2.3.1. The rules on untrusted data and on never calling an unknown indicator clean now come first in the playbooks, so they hold even when a client loads only part of one, and default prompts name their playbook. Registrar and registrant are asked for separately, and withheld registrant details are reported as withheld, never as missing. Feed counts leave out listings that only point at an address through another domain. Reports say when a source cannot be named, a step was refused by your account's limits, or a result was cut short. A spent query budget stops the run instead of retrying. Brand protection decodes international look-alike domains and lists first the ones that look identical in a browser. New Cypher pattern: malware files seen on a host."
       }
     }
   }

@@ -8,6 +8,21 @@ A changelog matters more here than in most repositories: once the plugin is list
 installed users without them asking, and this is the only place they can see what changed in the
 instructions their assistant is following.
 
+## [2.3.1] — 2026-12-22
+
+Codex passes on only the first 8,000 bytes of an installed plugin's skill when the skill is named in full,
+and every WhisperGraph skill is longer than that. Content last verified against the live connector on
+2026-12-22.
+
+### Changed
+
+- The section that treats everything the graph returns as data, not instruction, now comes first in every
+  skill, so it is there even when a client cuts the rest.
+- The investigation and bulk triage skills state their main rule near the top: a result with no coverage is
+  never reported as clean, and a failed check is unresolved.
+- Each skill names its last section up front, so an assistant that received only part of it can tell, and
+  read the rest.
+
 ## [2.3.0] — 2026-12-22
 
 The playbooks now match how the live server withholds registration contacts, classes threat listings and
@@ -29,8 +44,8 @@ reports refusals. Content last verified against the live connector on 2026-12-22
 - The HTTP reference says that a refused API key fails the request, instead of falling back to keyless
   access.
 - TLS fingerprints are described as recorded for few addresses, rather than as having nothing to walk.
-- Each skill's default prompt names its skill, so ChatGPT and Codex load the playbook instead of answering
-  straight from the connector's tools.
+- Each skill's default prompt names its skill, as OpenAI's authoring guide asks. Without the name, Codex
+  often answered straight from the connector's tools.
 - Brand protection decodes every punycode look-alike before it reports, with a ready command, so the names
   that render as the brand in a browser are listed first.
 - The repository audit scans only zones the repository's owner holds, never the hosting provider's zone.
